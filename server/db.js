@@ -75,6 +75,25 @@ CREATE TABLE IF NOT EXISTS meta (
   key TEXT PRIMARY KEY,
   value TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS settings (
+  key TEXT PRIMARY KEY,
+  value TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS push_subscriptions (
+  endpoint TEXT PRIMARY KEY,
+  p256dh TEXT NOT NULL,
+  auth TEXT NOT NULL,
+  user_agent TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  last_ok TEXT
+);
+
+CREATE TABLE IF NOT EXISTS notification_log (
+  key TEXT PRIMARY KEY,
+  sent_at INTEGER NOT NULL
+);
 `;
 
 const DEFAULT_CATEGORIES = [
@@ -104,6 +123,24 @@ export function openDatabase(file) {
   db.exec(SCHEMA);
   seed(db);
   return db;
+}
+
+export function getMeta(db, key) {
+  return db.prepare('SELECT value FROM meta WHERE key = ?').get(key)?.value ?? null;
+}
+export function setMeta(db, key, value) {
+  db.prepare('INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').run(key, value);
+}
+
+const RESET_TABLES = ['transactions', 'recurring', 'goals', 'categories', 'accounts', 'settings', 'notification_log'];
+
+/** Setzt alle Nutzdaten zurück (Passwort, Push-Schlüssel und Geräte bleiben) und legt Standardkonten/-kategorien neu an. */
+export function resetData(db) {
+  transaction(db, () => {
+    for (const t of RESET_TABLES) db.prepare(`DELETE FROM ${t}`).run();
+    db.prepare("DELETE FROM meta WHERE key = 'seeded'").run();
+  });
+  seed(db);
 }
 
 function seed(db) {

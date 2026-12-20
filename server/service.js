@@ -1,6 +1,6 @@
 // Fachlogik: Daueraufträge ausführen, Salden berechnen, Übersicht zusammenstellen.
 import { transaction } from './db.js';
-import { occurrence, today, addDays, monthRange, shiftMonth, monthlyEquivalent } from './dates.js';
+import { occurrence, today, addDays, monthRange, shiftMonth, monthlyEquivalent, daysInMonth } from './dates.js';
 
 const MAX_GENERATE = 2000;
 
@@ -117,6 +117,16 @@ export function dashboard(db, month) {
   const budgets = byCategory.filter((c) => c.kind === 'expense' && c.budget_cents > 0)
     .map((c) => ({ ...c, ratio: c.spent_cents / c.budget_cents }));
 
+  // Restbudget: wie viel darf bis Monatsende pro Tag noch ausgegeben werden?
+  let budgetSummary = null;
+  if (budgets.length) {
+    const total = budgets.reduce((s, b) => s + b.budget_cents, 0);
+    const spent = budgets.reduce((s, b) => s + b.spent_cents, 0);
+    const [by, bm] = month.split('-').map(Number);
+    const daysLeft = month === now.slice(0, 7) ? daysInMonth(by, bm) - Number(now.slice(8)) + 1 : 0;
+    budgetSummary = { total, spent, remaining: total - spent, daysLeft, perDay: daysLeft > 0 && total > spent ? Math.floor((total - spent) / daysLeft) : null };
+  }
+
   // 12-Monats-Verlauf
   const firstMonth = shiftMonth(month, -11);
   const seriesRows = db.prepare(`SELECT substr(date,1,7) AS m, kind, SUM(amount_cents) AS s FROM transactions
@@ -152,7 +162,7 @@ export function dashboard(db, month) {
     month, today: now,
     totalBalance, forecast,
     income, expense, saldo: income - expense,
-    accounts, expenseCategories, incomeCategories, budgets, series,
+    accounts, expenseCategories, incomeCategories, budgets, budgetSummary, series,
     upcoming: upcoming(db, now > mStart ? now : mStart, addDays(now > mStart ? now : mStart, 30)).slice(0, 10),
     fixed: { income: fixedIncome, expense: fixedExpense, free: fixedIncome - fixedExpense },
     goals: goals.map((g) => withGoalPlan(g, now)),

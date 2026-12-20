@@ -3,9 +3,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { openDatabase } from './db.js';
+import { openDatabase, getMeta, setMeta } from './db.js';
 import { matchRoute, HttpError } from './api.js';
 import { runRecurring } from './service.js';
+import { createPusher } from './push.js';
+import { runNotifications } from './notify.js';
+import { hashPassword, verifyPasswordHash, storedPasswordHash } from './settings.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = path.resolve(__dirname, '..', 'public');
@@ -23,16 +26,36 @@ const MIME = {
   '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.txt': 'text/plain; charset=utf-8',
 };
 
-export function createServer({ db, password = PASSWORD, cookieSecure = COOKIE_SECURE } = {}) {
-  const passwordHash = password ? crypto.createHash('sha256').update(password).digest() : null;
+const sha = (s) => crypto.createHash('sha256').update(s).digest();
+const hashToken = (token) => crypto.createHash('sha256').update(token).digest('hex');
+
+export function createServer({ db, password = PASSWORD, cookieSecure = COOKIE_SECURE, pusher = createPusher(db) } = {}) {
+  const envHash = password ? sha(password) : null;
   const failed = new Map(); // IP -> { count, until }
+
+  /** Passwort: ein in der App festgelegtes hat Vorrang vor APP_PASSWORD. */
+  const auth = {
+    source: () => (storedPasswordHash(db) ? 'app' : envHash ? 'env' : null),
+    required: () => auth.source() !== null,
+    verify(pw) {
+      const stored = storedPasswordHash(db);
+      if (stored) return verifyPasswordHash(pw, stored);
+      return !!envHash && crypto.timingSafeEqual(sha(pw), envHash);
+    },
+  };
+
+  function throttled(ip) { const f = failed.get(ip); return !!f && f.until > Date.now(); }
+  function registerFailure(ip) {
+    const count = (failed.get(ip)?.count || 0) + 1;
+    failed.set(ip, { count, until: count >= 5 ? Date.now() + Math.min(2 ** (count - 5), 60) * 15_000 : 0 });
+  }
 
   function cookie(req, name) {
     const m = (req.headers.cookie || '').split(/;\s*/).find((c) => c.startsWith(name + '='));
     return m ? decodeURIComponent(m.slice(name.length + 1)) : null;
   }
   function isAuthed(req) {
-    if (!passwordHash) return true;
+    if (!auth.required()) return true;
     const token = cookie(req, 'fp_session');
     if (!token) return false;
     const s = db.prepare('SELECT expires_at FROM sessions WHERE token = ?').get(hashToken(token));
@@ -40,6 +63,14 @@ export function createServer({ db, password = PASSWORD, cookieSecure = COOKIE_SE
   }
   function setSessionCookie(res, token, maxAge) {
     res.setHeader('Set-Cookie', `fp_session=${token}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${maxAge}${cookieSecure ? '; Secure' : ''}`);
+  }
+  function startSession(res) {
+    const token = crypto.randomBytes(32).toString('base64url');
+    const maxAge = SESSION_DAYS * 86400;
+    db.prepare('DELETE FROM sessions WHERE expires_at < ?').run(Date.now());
+    db.prepare('INSERT INTO sessions (token, expires_at) VALUES (?, ?)').run(hashToken(token), Date.now() + maxAge * 1000);
+    setSessionCookie(res, token, maxAge);
+    return token;
   }
 
   function send(res, status, data, headers = {}) {
@@ -60,31 +91,32 @@ export function createServer({ db, password = PASSWORD, cookieSecure = COOKIE_SE
     try { return JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch { throw new HttpError(400, 'Ungültiges JSON'); }
   }
 
+  async function jsonBody(req) {
+    // Nur JSON akzeptieren – schützt zusätzlich vor Cross-Site-Formularen
+    if (!/^application\/json/i.test(req.headers['content-type'] || '')) throw new HttpError(415, 'Content-Type muss application/json sein');
+    const body = await readBody(req);
+    if (typeof body !== 'object' || body === null || Array.isArray(body)) throw new HttpError(400, 'Ungültiger Inhalt');
+    return body;
+  }
+
   async function handleApi(req, res, url) {
     const method = req.method;
     const ip = req.socket.remoteAddress || '';
 
     if (url.pathname === '/api/session' && method === 'GET') {
-      return send(res, 200, { authRequired: !!passwordHash, authenticated: isAuthed(req) });
+      return send(res, 200, { authRequired: auth.required(), authenticated: isAuthed(req) });
     }
     if (url.pathname === '/api/login' && method === 'POST') {
-      if (!passwordHash) return send(res, 200, { ok: true });
-      const f = failed.get(ip);
-      if (f && f.until > Date.now()) return send(res, 429, { error: 'Zu viele Fehlversuche – bitte kurz warten.' });
-      const body = await readBody(req);
-      const given = crypto.createHash('sha256').update(String(body.password ?? '')).digest();
-      if (!crypto.timingSafeEqual(given, passwordHash)) {
-        const count = (f?.count || 0) + 1;
-        failed.set(ip, { count, until: count >= 5 ? Date.now() + Math.min(2 ** (count - 5), 60) * 60000 / 4 : 0 });
+      if (!auth.required()) return send(res, 200, { ok: true });
+      if (throttled(ip)) return send(res, 429, { error: 'Zu viele Fehlversuche – bitte kurz warten.' });
+      const body = await jsonBody(req);
+      if (!auth.verify(String(body.password ?? ''))) {
+        registerFailure(ip);
         await new Promise((r) => setTimeout(r, 400));
         return send(res, 401, { error: 'Falsches Passwort' });
       }
       failed.delete(ip);
-      const token = crypto.randomBytes(32).toString('base64url');
-      const maxAge = SESSION_DAYS * 86400;
-      db.prepare('DELETE FROM sessions WHERE expires_at < ?').run(Date.now());
-      db.prepare('INSERT INTO sessions (token, expires_at) VALUES (?, ?)').run(hashToken(token), Date.now() + maxAge * 1000);
-      setSessionCookie(res, token, maxAge);
+      startSession(res);
       return send(res, 200, { ok: true });
     }
     if (url.pathname === '/api/logout' && method === 'POST') {
@@ -96,24 +128,35 @@ export function createServer({ db, password = PASSWORD, cookieSecure = COOKIE_SE
 
     if (!isAuthed(req)) return send(res, 401, { error: 'Nicht angemeldet' });
 
+    if (url.pathname === '/api/password' && method === 'PUT') {
+      const body = await jsonBody(req);
+      const next = typeof body.password === 'string' ? body.password : '';
+      if (next.length < 6) throw new HttpError(400, 'Das Passwort muss mindestens 6 Zeichen lang sein');
+      if (next.length > 200) throw new HttpError(400, 'Das Passwort ist zu lang');
+      if (auth.required()) {
+        if (throttled(ip)) throw new HttpError(429, 'Zu viele Fehlversuche – bitte kurz warten.');
+        if (!auth.verify(String(body.current ?? ''))) { registerFailure(ip); throw new HttpError(403, 'Das aktuelle Passwort ist falsch'); }
+        failed.delete(ip);
+      }
+      setMeta(db, 'password_hash', hashPassword(next));
+      // Alle bisherigen Anmeldungen beenden, das aktuelle Gerät bleibt angemeldet
+      db.prepare('DELETE FROM sessions').run();
+      startSession(res);
+      return send(res, 200, { ok: true });
+    }
+
     const match = matchRoute(method, url.pathname);
     if (!match) return send(res, 404, { error: 'Unbekannter Endpunkt' });
 
-    let body = {};
-    if (method === 'POST' || method === 'PUT') {
-      // Nur JSON akzeptieren – schützt zusätzlich vor Cross-Site-Formularen
-      if (!/^application\/json/i.test(req.headers['content-type'] || '')) throw new HttpError(415, 'Content-Type muss application/json sein');
-      body = await readBody(req);
-      if (typeof body !== 'object' || body === null) throw new HttpError(400, 'Ungültiger Inhalt');
-    }
-    const result = match.handler({ db, body, params: match.params, query: url.searchParams });
+    const body = method === 'POST' || method === 'PUT' ? await jsonBody(req) : {};
+    const result = await match.handler({ db, body, params: match.params, query: url.searchParams, pusher, auth, req });
     if (result && result.raw !== undefined) {
       return send(res, 200, result.raw, {
         'Content-Type': result.type,
         'Content-Disposition': `attachment; filename="${result.filename}"`,
       });
     }
-    return send(res, method === 'POST' && !url.pathname.endsWith('/deposit') && !url.pathname.endsWith('/restore') ? 201 : 200, result);
+    return send(res, match.created ? 201 : 200, result);
   }
 
   function serveStatic(req, res, url) {
@@ -124,13 +167,17 @@ export function createServer({ db, password = PASSWORD, cookieSecure = COOKIE_SE
     fs.stat(file, (err, st) => {
       if (err || !st.isFile()) return send(res, 404, 'Nicht gefunden', { 'Content-Type': 'text/plain; charset=utf-8' });
       const ext = path.extname(file);
-      const noCache = ext === '.html' || rel === '/sw.js' || ext === '.webmanifest';
-      res.writeHead(200, {
+      const lastModified = new Date(Math.floor(st.mtimeMs / 1000) * 1000).toUTCString();
+      const headers = {
         'Content-Type': MIME[ext] || 'application/octet-stream',
-        'Content-Length': st.size,
-        'Cache-Control': noCache ? 'no-cache' : 'public, max-age=3600',
+        'Last-Modified': lastModified,
+        // Code immer gegenprüfen (billig dank 304), Bilder dürfen einen Tag im Cache bleiben
+        'Cache-Control': ext === '.png' || ext === '.svg' ? 'public, max-age=86400' : 'no-cache',
         ...(rel === '/sw.js' ? { 'Service-Worker-Allowed': '/' } : {}),
-      });
+      };
+      const since = Date.parse(req.headers['if-modified-since'] || '');
+      if (!Number.isNaN(since) && since >= Date.parse(lastModified)) { res.writeHead(304, headers); return res.end(); }
+      res.writeHead(200, { ...headers, 'Content-Length': st.size });
       if (req.method === 'HEAD') return res.end();
       fs.createReadStream(file).pipe(res);
     });
@@ -156,11 +203,6 @@ export function createServer({ db, password = PASSWORD, cookieSecure = COOKIE_SE
   });
 }
 
-function hashToken(token) {
-  return crypto.createHash('sha256').update(token).digest('hex');
-}
-
-// Direkt gestartet (nicht als Modul in Tests importiert)
 /** Läuft der Prozess als root (Docker), gehört das Datenverzeichnis danach dem App-Benutzer und die Rechte werden abgegeben. */
 function dropPrivileges() {
   if (typeof process.getuid !== 'function' || process.getuid() !== 0) return;
@@ -177,17 +219,33 @@ function dropPrivileges() {
   process.setuid(uid);
 }
 
+// Direkt gestartet (nicht als Modul in Tests importiert)
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   dropPrivileges();
   const db = openDatabase(path.join(DATA_DIR, 'finanzplaner.db'));
+  const pusher = createPusher(db);
   const created = runRecurring(db);
   if (created) console.log(`${created} Buchung(en) aus Daueraufträgen angelegt.`);
-  setInterval(() => { try { runRecurring(db); } catch (e) { console.error('Dauerauftrags-Lauf fehlgeschlagen:', e); } }, 60 * 60 * 1000).unref();
 
-  const server = createServer({ db });
+  // Jede Minute: fällige Daueraufträge buchen und Benachrichtigungen prüfen
+  let ticking = false;
+  setInterval(async () => {
+    if (ticking) return;
+    ticking = true;
+    try {
+      runRecurring(db);
+      await runNotifications(db, { pusher });
+    } catch (e) {
+      console.error('Hintergrundlauf fehlgeschlagen:', e);
+    } finally {
+      ticking = false;
+    }
+  }, 60 * 1000).unref();
+
+  const server = createServer({ db, pusher });
   server.listen(PORT, () => {
     console.log(`Finanzplaner läuft auf http://0.0.0.0:${PORT}  (Daten: ${DATA_DIR})`);
-    if (!PASSWORD) console.warn('Hinweis: APP_PASSWORD ist nicht gesetzt – die App ist ohne Anmeldung erreichbar.');
+    if (!PASSWORD && !getMeta(db, 'password_hash')) console.warn('Hinweis: Es ist kein Passwort gesetzt – die App ist ohne Anmeldung erreichbar. Du kannst es in der App unter Einstellungen → Sicherheit festlegen.');
   });
   const shutdown = () => { server.close(() => { db.close(); process.exit(0); }); setTimeout(() => process.exit(0), 3000).unref(); };
   process.on('SIGTERM', shutdown);

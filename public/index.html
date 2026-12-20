@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Finanzplaner</title>
   <meta name="description" content="Dein persönlicher Finanzplaner">
-  <meta name="theme-color" content="#0f766e">
+  <meta name="theme-color" content="#f3f5f9">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -13,56 +13,77 @@
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="/styles.css">
-  <script src="/app.js" type="module" defer></script>
+  <link rel="stylesheet" href="/css/styles.css">
+  <script src="/theme.js"></script>
+  <script src="/js/app.js" type="module"></script>
 </head>
 <body>
   <div id="login" class="login" hidden>
     <form id="login-form" class="login-card">
-      <img src="/icons/icon.svg" alt="" width="64" height="64">
+      <img src="/icons/icon.svg" alt="" width="72" height="72">
       <h1>Finanzplaner</h1>
-      <label>Passwort
-        <input type="password" name="password" autocomplete="current-password" required autofocus>
+      <p class="muted">Melde dich an, um fortzufahren.</p>
+      <label class="field">Passwort
+        <input type="password" name="password" autocomplete="current-password" required>
       </label>
       <p class="error" id="login-error" role="alert"></p>
-      <button class="btn primary" type="submit">Anmelden</button>
+      <button class="btn primary block" type="submit">Anmelden</button>
     </form>
   </div>
 
+  <div id="onboarding" class="onb" hidden></div>
+
   <div id="app" class="app" hidden>
     <nav class="nav" aria-label="Hauptnavigation">
-      <div class="brand"><img src="/icons/icon.svg" alt="" width="28" height="28"><span>Finanzplaner</span></div>
-      <a href="#/" data-route="overview"><span class="ico" aria-hidden="true">📊</span><span>Übersicht</span></a>
-      <a href="#/buchungen" data-route="transactions"><span class="ico" aria-hidden="true">🧾</span><span>Buchungen</span></a>
-      <a href="#/planung" data-route="planning"><span class="ico" aria-hidden="true">🗓️</span><span>Planung</span></a>
-      <a href="#/ziele" data-route="goals"><span class="ico" aria-hidden="true">🎯</span><span>Ziele</span></a>
-      <a href="#/mehr" data-route="settings"><span class="ico" aria-hidden="true">⚙️</span><span>Mehr</span></a>
+      <div class="brand"><img src="/icons/icon.svg" alt="" width="30" height="30"><span>Finanzplaner</span></div>
+      <a href="#/" data-route="overview"><span data-icon="home"></span><span class="nav-label">Übersicht</span></a>
+      <a href="#/buchungen" data-route="transactions"><span data-icon="list"></span><span class="nav-label">Buchungen</span></a>
+      <button class="nav-fab" id="fab" type="button" aria-label="Neue Buchung"><span data-icon="plus" data-size="28"></span></button>
+      <a href="#/planung" data-route="planning"><span data-icon="calendar"></span><span class="nav-label">Planung</span></a>
+      <a href="#/auswertung" data-route="reports"><span data-icon="chart"></span><span class="nav-label">Auswertung</span></a>
+      <a href="#/einstellungen" data-route="settings" class="nav-settings"><span data-icon="sliders"></span><span class="nav-label">Einstellungen</span></a>
     </nav>
 
     <header class="topbar">
+      <button class="icon-btn" id="back" type="button" aria-label="Zurück" hidden><span data-icon="chev-l"></span></button>
       <h1 id="title">Übersicht</h1>
-      <div class="month-switch" id="month-switch">
-        <button class="icon-btn" data-month="-1" aria-label="Vorheriger Monat">‹</button>
-        <button class="month-label" id="month-label" data-month="0" title="Zum aktuellen Monat"></button>
-        <button class="icon-btn" data-month="1" aria-label="Nächster Monat">›</button>
+      <div class="topbar-end">
+        <div class="month-switch" id="month-switch">
+          <button class="icon-btn small" data-month="-1" type="button" aria-label="Vorheriger Monat"><span data-icon="chev-l" data-size="18"></span></button>
+          <button class="month-label" id="month-label" data-month="0" type="button" title="Zum aktuellen Monat"></button>
+          <button class="icon-btn small" data-month="1" type="button" aria-label="Nächster Monat"><span data-icon="chev-r" data-size="18"></span></button>
+        </div>
+        <a class="icon-btn top-settings" href="#/einstellungen" aria-label="Einstellungen"><span data-icon="sliders"></span></a>
       </div>
     </header>
 
     <main id="view" class="view" tabindex="-1"></main>
-
-    <button class="fab" id="fab" aria-label="Neue Buchung">＋</button>
   </div>
 
-  <dialog id="dialog" class="dialog">
+  <dialog id="dialog" class="sheet">
     <form method="dialog" id="dialog-form" novalidate>
-      <header class="dialog-head">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <header class="sheet-head">
         <h2 id="dialog-title"></h2>
-        <button type="button" class="icon-btn" data-close aria-label="Schließen">✕</button>
+        <button type="button" class="icon-btn" data-close aria-label="Schließen"><span data-icon="x"></span></button>
       </header>
-      <div id="dialog-body" class="dialog-body"></div>
+      <div id="dialog-body" class="sheet-body"></div>
       <p class="error" id="dialog-error" role="alert"></p>
-      <footer class="dialog-foot" id="dialog-foot"></footer>
+      <footer class="dialog-foot sheet-foot" id="dialog-foot"></footer>
     </form>
+  </dialog>
+
+  <dialog id="confirm" class="sheet small-sheet">
+    <div class="sheet-handle" aria-hidden="true"></div>
+    <div class="sheet-body">
+      <h2 id="confirm-title"></h2>
+      <p id="confirm-text" class="muted"></p>
+    </div>
+    <footer class="sheet-foot">
+      <span class="spacer"></span>
+      <button type="button" class="btn" id="confirm-cancel">Abbrechen</button>
+      <button type="button" class="btn danger-fill" id="confirm-ok">OK</button>
+    </footer>
   </dialog>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>

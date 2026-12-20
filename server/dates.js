@@ -67,3 +67,20 @@ export function monthRange(month) {
 export function shiftMonth(month, n) {
   return addMonths(`${month}-01`, n).slice(0, 7);
 }
+
+export function weekdayOf(date) {
+  const [y, m, d] = date.split('-').map(Number);
+  const w = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+  return w === 0 ? 7 : w; // Mo=1 … So=7
+}
+
+/** Aktuelles Datum und Uhrzeit in der Zeitzone des Servers. */
+export function localNow(now = new Date(), tz = process.env.TZ) {
+  const parts = Object.fromEntries(new Intl.DateTimeFormat('en-US', {
+    timeZone: tz || undefined, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit',
+  }).formatToParts(now).map((p) => [p.type, p.value]));
+  const date = `${parts.year}-${parts.month}-${parts.day}`;
+  return { date, time: `${parts.hour}:${parts.minute}`, weekday: weekdayOf(date) };
+}
+
+export const toMinutes = (hhmm) => { const [h, m] = hhmm.split(':').map(Number); return h * 60 + m; };

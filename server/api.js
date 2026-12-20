@@ -1,11 +1,13 @@
 // REST-API. Beträge werden immer als ganze Cent (Integer) übertragen.
-import { transaction } from './db.js';
+import { transaction, resetData } from './db.js';
 import { isDate, isMonth, today, occurrence, addDays } from './dates.js';
 import { runRecurring, dashboard, TX_SELECT, withGoalPlan, firstIndexOnOrAfter, upcoming } from './service.js';
+import { HttpError } from './errors.js';
+import { getSettings, updateSettings, applySettingsLenient } from './settings.js';
+import { isAllowedEndpoint } from './push.js';
+import { reports, suggestions } from './reports.js';
 
-export class HttpError extends Error {
-  constructor(status, message) { super(message); this.status = status; }
-}
+export { HttpError };
 const bad = (msg) => new HttpError(400, msg);
 const notFound = () => new HttpError(404, 'Nicht gefunden');
 
@@ -78,17 +80,17 @@ function bookingFields(db, b) {
 
 // ---------- Handler ----------
 const routes = [];
-const route = (method, pattern, handler) => {
+const route = (method, pattern, handler, { created = method === 'POST' } = {}) => {
   const keys = [];
   const re = new RegExp('^' + pattern.replace(/:(\w+)/g, (_, k) => { keys.push(k); return '([^/]+)'; }) + '$');
-  routes.push({ method, re, keys, handler });
+  routes.push({ method, re, keys, handler, created });
 };
 
 export function matchRoute(method, pathname) {
   for (const r of routes) {
     if (r.method !== method) continue;
     const m = r.re.exec(pathname);
-    if (m) return { handler: r.handler, params: Object.fromEntries(r.keys.map((k, i) => [k, decodeURIComponent(m[i + 1])])) };
+    if (m) return { handler: r.handler, created: r.created, params: Object.fromEntries(r.keys.map((k, i) => [k, decodeURIComponent(m[i + 1])])) };
   }
   return null;
 }
@@ -323,7 +325,7 @@ route('POST', '/api/goals/:id/deposit', ({ db, body, params }) => {
   const r = db.prepare('UPDATE goals SET saved_cents = MAX(0, saved_cents + ?) WHERE id = ?').run(amount, id(params.id, 'ID'));
   if (!r.changes) throw notFound();
   return withGoalPlan(db.prepare('SELECT * FROM goals WHERE id = ?').get(params.id));
-});
+}, { created: false });
 route('DELETE', '/api/goals/:id', ({ db, params }) => {
   const r = db.prepare('DELETE FROM goals WHERE id = ?').run(id(params.id, 'ID'));
   if (!r.changes) throw notFound();
@@ -357,6 +359,7 @@ const BACKUP_TABLES = ['accounts', 'categories', 'recurring', 'transactions', 'g
 route('GET', '/api/backup', ({ db }) => {
   const data = { app: 'finanzplaner', version: 1, exported_at: new Date().toISOString() };
   for (const t of BACKUP_TABLES) data[t] = db.prepare(`SELECT * FROM ${t}`).all();
+  data.settings = getSettings(db);
   return { raw: JSON.stringify(data, null, 1), type: 'application/json; charset=utf-8', filename: `finanzplaner-backup-${today()}.json` };
 });
 route('POST', '/api/restore', ({ db, body }) => {
@@ -373,5 +376,59 @@ route('POST', '/api/restore', ({ db, body }) => {
       }
     }
   });
+  applySettingsLenient(db, body.settings);
   return { ok: true, counts: Object.fromEntries(BACKUP_TABLES.map((t) => [t, body[t].length])) };
+}, { created: false });
+
+// ---------- Auswertung & Vorschläge ----------
+route('GET', '/api/reports', ({ db, query }) => {
+  runRecurring(db);
+  const month = query.get('month') || today().slice(0, 7);
+  if (!isMonth(month)) throw bad('Monat ist ungültig');
+  const months = Number(query.get('months') || 6);
+  if (![1, 3, 6, 12, 24].includes(months)) throw bad('Zeitraum ist ungültig');
+  return reports(db, { month, months });
 });
+route('GET', '/api/suggestions', ({ db }) => suggestions(db));
+
+// ---------- Einstellungen ----------
+function settingsResponse({ db, auth, pusher }) {
+  const s = getSettings(db);
+  // Wer schon Buchungen hat (z. B. Update einer älteren Version), braucht keine Einführung mehr
+  const onboarded = s.onboarded || !!db.prepare('SELECT 1 FROM transactions LIMIT 1').get();
+  return { ...s, onboarded, passwordSet: auth.required(), passwordSource: auth.source(), devices: pusher.count(), pushPublicKey: pusher.publicKey };
+}
+route('GET', '/api/settings', (ctx) => settingsResponse(ctx));
+route('PUT', '/api/settings', (ctx) => { updateSettings(ctx.db, ctx.body); return settingsResponse(ctx); });
+
+route('POST', '/api/reset', ({ db, body }) => {
+  if (body.confirm !== 'LÖSCHEN') throw bad('Bestätigung fehlt');
+  resetData(db);
+  return { ok: true };
+}, { created: false });
+
+// ---------- Push ----------
+route('GET', '/api/push/status', ({ pusher, query }) => ({ registered: pusher.has(query.get('endpoint') || ''), devices: pusher.count() }));
+route('POST', '/api/push/subscribe', ({ pusher, body, req }) => {
+  const sub = body.subscription && typeof body.subscription === 'object' ? body.subscription : null;
+  const endpoint = sub?.endpoint;
+  const p256dh = sub?.keys?.p256dh;
+  const auth = sub?.keys?.auth;
+  if (typeof endpoint !== 'string' || endpoint.length > 1000 || typeof p256dh !== 'string' || typeof auth !== 'string') throw bad('Ungültige Push-Anmeldung');
+  if (!isAllowedEndpoint(endpoint)) throw bad('Dieser Push-Dienst wird nicht unterstützt');
+  if (Buffer.from(p256dh, 'base64url').length !== 65 || Buffer.from(auth, 'base64url').length !== 16) throw bad('Ungültige Push-Schlüssel');
+  if (!pusher.has(endpoint) && pusher.count() >= 20) throw bad('Zu viele angemeldete Geräte');
+  pusher.add({ endpoint, p256dh, auth }, req?.headers?.['user-agent'] || '');
+  return { ok: true, devices: pusher.count() };
+}, { created: false });
+route('POST', '/api/push/unsubscribe', ({ pusher, body }) => {
+  if (typeof body.endpoint !== 'string') throw bad('Endpunkt fehlt');
+  pusher.remove(body.endpoint);
+  return { ok: true, devices: pusher.count() };
+}, { created: false });
+route('POST', '/api/push/test', async ({ pusher }) => {
+  if (pusher.count() === 0) throw bad('Kein Gerät für Benachrichtigungen angemeldet');
+  const r = await pusher.sendAll({ title: 'Finanzplaner', body: 'Benachrichtigungen funktionieren. 🎉', url: '/#/einstellungen/benachrichtigungen', tag: 'test' });
+  if (r.sent === 0) throw new HttpError(502, 'Der Push-Dienst hat die Nachricht nicht angenommen. Läuft der Server mit Internetzugang?');
+  return r;
+}, { created: false });
