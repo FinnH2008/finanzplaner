@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Finanzplaner</title>
+  <meta name="description" content="Dein persönlicher Finanzplaner">
+  <meta name="theme-color" content="#0f766e">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Finanzen">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" type="module" defer></script>
+</head>
+<body>
+  <div id="login" class="login" hidden>
+    <form id="login-form" class="login-card">
+      <img src="/icons/icon.svg" alt="" width="64" height="64">
+      <h1>Finanzplaner</h1>
+      <label>Passwort
+        <input type="password" name="password" autocomplete="current-password" required autofocus>
+      </label>
+      <p class="error" id="login-error" role="alert"></p>
+      <button class="btn primary" type="submit">Anmelden</button>
+    </form>
+  </div>
+
+  <div id="app" class="app" hidden>
+    <nav class="nav" aria-label="Hauptnavigation">
+      <div class="brand"><img src="/icons/icon.svg" alt="" width="28" height="28"><span>Finanzplaner</span></div>
+      <a href="#/" data-route="overview"><span class="ico" aria-hidden="true">📊</span><span>Übersicht</span></a>
+      <a href="#/buchungen" data-route="transactions"><span class="ico" aria-hidden="true">🧾</span><span>Buchungen</span></a>
+      <a href="#/planung" data-route="planning"><span class="ico" aria-hidden="true">🗓️</span><span>Planung</span></a>
+      <a href="#/ziele" data-route="goals"><span class="ico" aria-hidden="true">🎯</span><span>Ziele</span></a>
+      <a href="#/mehr" data-route="settings"><span class="ico" aria-hidden="true">⚙️</span><span>Mehr</span></a>
+    </nav>
+
+    <header class="topbar">
+      <h1 id="title">Übersicht</h1>
+      <div class="month-switch" id="month-switch">
+        <button class="icon-btn" data-month="-1" aria-label="Vorheriger Monat">‹</button>
+        <button class="month-label" id="month-label" data-month="0" title="Zum aktuellen Monat"></button>
+        <button class="icon-btn" data-month="1" aria-label="Nächster Monat">›</button>
+      </div>
+    </header>
+
+    <main id="view" class="view" tabindex="-1"></main>
+
+    <button class="fab" id="fab" aria-label="Neue Buchung">＋</button>
+  </div>
+
+  <dialog id="dialog" class="dialog">
+    <form method="dialog" id="dialog-form" novalidate>
+      <header class="dialog-head">
+        <h2 id="dialog-title"></h2>
+        <button type="button" class="icon-btn" data-close aria-label="Schließen">✕</button>
+      </header>
+      <div id="dialog-body" class="dialog-body"></div>
+      <p class="error" id="dialog-error" role="alert"></p>
+      <footer class="dialog-foot" id="dialog-foot"></footer>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

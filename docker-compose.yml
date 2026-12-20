@@ -1,0 +1,19 @@
+services:
+  finanzplaner:
+    build: .
+    image: finanzplaner:latest
+    container_name: finanzplaner
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      # Passwort für die Anmeldung – unbedingt ändern! Leer lassen = keine Anmeldung.
+      APP_PASSWORD: "bitte-aendern"
+      TZ: "Europe/Berlin"
+      # Auf "true" setzen, wenn die App per HTTPS (Reverse Proxy) erreichbar ist
+      COOKIE_SECURE: "false"
+      # Besitzer der Dateien in ./data (Standard 1000:1000)
+      # PUID: "1000"
+      # PGID: "1000"
+    volumes:
+      - ./data:/data
