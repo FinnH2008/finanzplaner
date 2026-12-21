@@ -30,13 +30,20 @@ export function setCurrency(code) {
 setCurrency('EUR');
 export const currency = () => currencyCode;
 export const currencySymbol = () => money.formatToParts(0).find((p) => p.type === 'currency')?.value ?? currencyCode;
-export const fmt = (cents) => money.format((cents ?? 0) / 100);
-export const fmtRound = (cents) => moneyRound.format((cents ?? 0) / 100);
+// Anonym-Modus: alle Beträge und Prozentwerte werden zu Sternen
+let privacy = false;
+export const isPrivacy = () => privacy;
+export function setPrivacy(on) { privacy = !!on; document.documentElement.toggleAttribute('data-privacy', privacy); }
+const STARS = '∗∗∗∗';
+const masked = (cents) => `${cents < 0 ? '−' : ''}${STARS}\u00a0${currencySymbol()}`;
+export const fmt = (cents) => (privacy ? masked(cents ?? 0) : money.format((cents ?? 0) / 100));
+export const fmtRound = (cents) => (privacy ? masked(cents ?? 0) : moneyRound.format((cents ?? 0) / 100));
 export const fmtSigned = (cents) => (cents > 0 ? '+' : '') + fmt(cents);
 export const fmtRoundSigned = (cents) => (cents > 0 ? '+' : '') + fmtRound(cents);
 const compact = new Intl.NumberFormat('de-DE', { notation: 'compact', maximumFractionDigits: 1 });
-export const compactNum = (v) => compact.format(v);
-export const pct = (r) => new Intl.NumberFormat('de-DE', { style: 'percent', maximumFractionDigits: 0 }).format(r);
+export const compactNum = (v) => (privacy ? '∗∗' : compact.format(v));
+const pctFmt = new Intl.NumberFormat('de-DE', { style: 'percent', maximumFractionDigits: 0 });
+export const pct = (r) => (privacy ? '∗∗\u00a0%' : pctFmt.format(r));
 
 /** Liest Beträge wie "12,5", "1.234,56" oder "12.50" und liefert Cent (oder null/NaN). */
 export function parseAmount(input) {

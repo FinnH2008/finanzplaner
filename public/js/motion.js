@@ -258,7 +258,7 @@ export function confetti(at = lastTap, n = 46) {
 }
 
 // ---------- Passwortfelder mit animiertem Auge ----------
-const EYE = '<svg class="eye" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path class="lid-bot" d="M2 12Q12 21 22 12"/><path class="lid-top" d="M2 12Q12 21 22 12"/><circle class="pupil" cx="12" cy="12" r="3.2" fill="currentColor" stroke="none"/><path class="lash" d="M6.500 16.500 5 19M12 18v3M17.500 16.500 19 19"/></svg>';
+export const EYE = '<svg class="eye" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path class="lid-bot" d="M2 12Q12 21 22 12"/><path class="lid-top" d="M2 12Q12 21 22 12"/><circle class="pupil" cx="12" cy="12" r="3.2" fill="currentColor" stroke="none"/><path class="lash" d="M6.500 16.500 5 19M12 18v3M17.500 16.500 19 19"/></svg>';
 const easeBack = (x) => 1 + 2.9 * (x - 1) ** 3 + 1.9 * (x - 1) ** 2;
 
 /** Oberes Lid biegt sich zur Zielhöhe (3 = offen, 21 = zu). */
@@ -324,7 +324,7 @@ document.addEventListener('pointermove', (e) => {
   if (eyeRaf || reduced()) return;
   eyeRaf = requestAnimationFrame(() => {
     eyeRaf = 0;
-    document.querySelectorAll('.pw-eye:not(.closed)').forEach((b) => {
+    document.querySelectorAll('.pw-eye:not(.closed), .eye-btn:not(.closed)').forEach((b) => {
       const r = b.getBoundingClientRect();
       const dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
       const d = Math.hypot(dx, dy) || 1, k = Math.min(2.4, d / 40);
@@ -333,3 +333,33 @@ document.addEventListener('pointermove', (e) => {
     });
   });
 }, { passive: true });
+
+/** Auge als Schalter-Symbol (z. B. Anonym-Modus). open = Beträge sichtbar. */
+export function mountEye(btn, open) {
+  if (!btn.querySelector('.eye')) btn.innerHTML = EYE;
+  btn.classList.toggle('closed', !open);
+  const lid = btn.querySelector('.lid-top');
+  lid._y = open ? 3 : 21;
+  lid.setAttribute('d', `M2 12Q12 ${lid._y} 22 12`);
+}
+export function setEye(btn, open) {
+  btn.classList.toggle('closed', !open);
+  moveLid(btn.querySelector('.lid-top'), open ? 3 : 21, 520);
+}
+
+/** Sterne stieben aus einem Punkt. */
+export function sparkStars(at = lastTap, n = 14) {
+  if (reduced()) return;
+  for (let i = 0; i < n; i++) {
+    const s = document.createElement('b');
+    s.className = 'spark';
+    s.textContent = '∗';
+    document.body.appendChild(s);
+    const a = Math.random() * Math.PI * 2, d = 40 + Math.random() * 90;
+    s.animate([
+      { transform: `translate(${at.x - 8}px, ${at.y - 12}px) scale(.3) rotate(0)`, opacity: 1 },
+      { transform: `translate(${at.x - 8 + Math.cos(a) * d}px, ${at.y - 12 + Math.sin(a) * d - 20}px) scale(${1 + Math.random()}) rotate(${(Math.random() - 0.5) * 240}deg)`, opacity: 1, offset: 0.6 },
+      { transform: `translate(${at.x - 8 + Math.cos(a) * d * 1.2}px, ${at.y - 12 + Math.sin(a) * d - 50}px) scale(.4) rotate(${(Math.random() - 0.5) * 360}deg)`, opacity: 0 },
+    ], { duration: 800 + Math.random() * 500, easing: 'cubic-bezier(.2,.7,.3,1)', delay: i * 12 }).onfinish = () => s.remove();
+  }
+}

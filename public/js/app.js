@@ -1,7 +1,7 @@
 // Finanzplaner – Einstieg: Anmeldung, Routing, Ereignisse, Service Worker.
 import { api, setAuthLostHandler } from './api.js';
-import { state, hooks, refresh, loadRefs, loadSettings, loadSuggestions } from './state.js';
-import { $, $$, html, render, localToday, shiftMonth, monthName } from './util.js';
+import { state, hooks, refresh, loadRefs, loadSettings, loadSuggestions, storePrivacy } from './state.js';
+import { $, $$, html, render, localToday, shiftMonth, monthName, isPrivacy, setPrivacy, haptic } from './util.js';
 import { injectIcons } from './icons.js';
 import { initSheets, toast, toastError, openSheet, closeSheet, chip } from './ui.js';
 import { transactionForm, recurringForm, accountForm, categoryForm, goalForm, depositForm } from './forms.js';
@@ -12,7 +12,7 @@ import { reports, setReportMonths } from './views/reports.js';
 import { settings, settingsActions, settingsChange, restoreFile, installPrompt, SETTINGS_TITLES } from './views/settings.js';
 import { runOnboarding } from './onboarding.js';
 import { cache } from './cache.js';
-import { enhance, enhancePasswords, transition, moveNavIndicator, nudgeNavIcon } from './motion.js';
+import { enhance, enhancePasswords, transition, moveNavIndicator, nudgeNavIcon, themeTransition, mountEye, setEye, sparkStars, lastTap } from './motion.js';
 
 const view = $('#view');
 
@@ -36,6 +36,7 @@ const rank = (r) => ORDER.indexOf(r.key) * 10 + (r.key === 'settings' ? (r.sub ?
 let renderSeq = 0;
 let lastKey = '';
 let lastRank = 0;
+let plainRefresh = false; // ohne eigenen Übergang (läuft schon in einem)
 let pendingDir = null; // gesetzt beim Monatswechsel: Seite gleitet in diese Richtung
 async function doRefresh() {
   const r = currentRoute();
@@ -81,6 +82,7 @@ async function doRefresh() {
     lastKey = key;
     lastRank = rank(r);
     if (first) { view.style.animation = 'none'; void view.offsetHeight; view.style.animation = ''; swap(); }
+    else if (plainRefresh) swap();
     else if (!sameView) await transition('nav', swap, { dir });
     else if (monthDir) await transition('nav', swap, { dir: monthDir });
     else await transition('same', swap);
@@ -91,9 +93,36 @@ async function doRefresh() {
   }
 }
 hooks.refresh = doRefresh;
+
+// ---------- Anonym-Modus ----------
+function paintPrivacy() {
+  const b = $('#privacy');
+  b.setAttribute('aria-pressed', String(isPrivacy()));
+  b.classList.toggle('on', isPrivacy());
+}
+async function togglePrivacy() {
+  const on = !isPrivacy();
+  storePrivacy(on);
+  setEye($('#privacy'), !on);
+  if (on) sparkStars(lastTap);
+  haptic(12);
+  await themeTransition(async () => {
+    setPrivacy(on);
+    plainRefresh = true;
+    try { await doRefresh(); } finally { plainRefresh = false; }
+  });
+  paintPrivacy();
+}
+mountEye($('#privacy'), !isPrivacy());
+paintPrivacy();
+$('#privacy').addEventListener('click', togglePrivacy);
 window.addEventListener('hashchange', () => { doRefresh(); view.focus({ preventScroll: true }); });
 
-function updateMonthLabel() { $('#month-label').textContent = monthName(state.month); }
+function updateMonthLabel() {
+  const narrow = window.innerWidth < 430; // schmale Handys: „Dez. 2026“ statt „Dezember 2026“
+  $('#month-label').textContent = narrow ? `${monthName(state.month, true).replace(/\.$/, '')}. ${state.month.slice(0, 4)}` : monthName(state.month);
+}
+window.addEventListener('resize', () => updateMonthLabel());
 const setMonth = (m) => {
   const dir = m > state.month ? 'fwd' : 'back';
   if (m === state.month) return;
@@ -150,6 +179,7 @@ const actions = {
   'clear-filters': () => { state.filters = { account: '', category: '', kind: '', q: '' }; doRefresh(); },
   'goto-month': (ds) => setMonth(ds.month),
   'report-period': (ds) => { setReportMonths(Number(ds.n)); doRefresh(); },
+  'toggle-privacy': togglePrivacy,
   logout: async () => { await api('/api/logout', { method: 'POST' }); showLogin(); },
   ...settingsActions,
 };
@@ -194,6 +224,7 @@ $('#month-switch').addEventListener('click', (e) => {
 document.addEventListener('keydown', (e) => {
   if ($('#dialog').open || $('#confirm').open || e.target.matches('input, select, textarea') || e.metaKey || e.ctrlKey || e.altKey || $('#app').hidden) return;
   if (e.key === 'n') { e.preventDefault(); transactionForm(); }
+  if (e.key === 'p') { e.preventDefault(); togglePrivacy(); }
   if (!$('#month-switch').hidden && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) setMonth(shiftMonth(state.month, e.key === 'ArrowLeft' ? -1 : 1));
 });
 

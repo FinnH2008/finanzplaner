@@ -3,6 +3,7 @@ import { api } from '../api.js';
 import { state, loadSettings, saveSettings, refresh, getTheme, setTheme, getAccent, setAccent } from '../state.js';
 import {
   html, raw, render, $, fmt, fmtDate, parseAmount, amountInput, currencySymbol, ACCOUNT_TYPES, ACCOUNT_ICONS, ACCENTS, isIOS, isStandalone,
+  isPrivacy,
 } from '../util.js';
 import { icon } from '../icons.js';
 import { openSheet, closeSheet, askConfirm, toast, toastError, row, segmented, switchEl } from '../ui.js';
@@ -39,6 +40,7 @@ function renderRoot(el) {
 
     <div class="group-title">Darstellung</div>
     <div class="group">
+      ${row({ ic: isPrivacy() ? 'eye-off' : 'eye', color: '#16140e', title: 'Anonym-Modus', sub: 'Alle Beträge als Sterne anzeigen', value: isPrivacy() ? 'An' : 'Aus', action: 'toggle-privacy' })}
       ${row({ ic: 'palette', color: '#8b5cf6', title: 'Design', control: html`<span></span>` })}
       <div class="row-extra">${segmented('theme', [['system', 'System'], ['light', 'Hell'], ['dark', 'Dunkel']], theme)}</div>
       ${row({ ic: 'sparkle', color: '#ec4899', title: 'Akzentfarbe', control: html`<span></span>` })}

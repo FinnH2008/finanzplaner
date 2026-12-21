@@ -1,5 +1,5 @@
 import { api } from './api.js';
-import { localToday, setCurrency } from './util.js';
+import { localToday, setCurrency, setPrivacy } from './util.js';
 import { themeTransition } from './motion.js';
 
 export const state = {
@@ -41,5 +41,8 @@ const get = (k, d) => { try { return localStorage.getItem(k) || d; } catch { ret
 const set = (k, v) => { try { localStorage.setItem(k, v); } catch { /* privater Modus */ } };
 export const getTheme = () => get('fp_theme', 'system');
 export const getAccent = () => get('fp_accent', 'teal');
+export const getPrivacy = () => get('fp_privacy', '0') === '1';
+export const storePrivacy = (on) => set('fp_privacy', on ? '1' : '0');
+setPrivacy(getPrivacy()); // vor dem ersten Zeichnen
 export function setTheme(v) { set('fp_theme', v); themeTransition(() => window.fpApplyTheme?.()); }
 export function setAccent(v) { set('fp_accent', v); themeTransition(() => window.fpApplyTheme?.()); }

@@ -184,3 +184,17 @@ html[data-vt="theme"]::view-transition-old(root) { z-index: 1; }
 .pw-eye.closed .lash { stroke-dashoffset: 0; transition-delay: .2s; }
 .pw-wrap input.reveal { animation: pw-reveal .45s cubic-bezier(.2, .8, .2, 1); }
 @keyframes pw-reveal { from { filter: blur(5px); letter-spacing: .18em; } }
+
+/* Anonym-Modus: Auge in der Kopfzeile */
+.eye-btn { color: var(--muted); transition: color .3s, transform .35s cubic-bezier(.3, 1.8, .5, 1); }
+.eye-btn:active { transform: scale(.8); }
+.eye-btn:not(.closed) { color: var(--text); }
+.eye-btn.on { color: var(--accent); }
+.eye-btn .eye { overflow: visible; width: 24px; height: 24px; transition: transform .45s cubic-bezier(.3, 1.8, .5, 1); }
+.eye-btn .pupil { transform-box: fill-box; transform-origin: center; transform: translate(var(--px, 0px), var(--py, 0px)) scale(1); transition: transform .4s cubic-bezier(.3, 1.8, .5, 1); }
+.eye-btn.closed .pupil { transform: scale(0); }
+.eye-btn .lash { stroke-dasharray: 4; stroke-dashoffset: 4; transition: stroke-dashoffset .3s ease; }
+.eye-btn.closed .lash { stroke-dashoffset: 0; transition-delay: .2s; }
+.spark { position: fixed; left: 0; top: 0; z-index: 120; pointer-events: none; font: 700 22px/1 ui-monospace, monospace; color: var(--accent); }
+/* Eingabefelder für Beträge: Werte verdeckt, solange man nicht tippt */
+html[data-privacy] input[inputmode="decimal"]:not(:focus) { -webkit-text-security: disc; }
