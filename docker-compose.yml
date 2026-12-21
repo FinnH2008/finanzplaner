@@ -7,9 +7,9 @@ services:
     ports:
       - "7786:8080"
     environment:
-      # Start-Passwort – unbedingt ändern! Leer lassen = Passwort später in der App festlegen.
-      # Ein in der App gesetztes Passwort hat Vorrang.
-      APP_PASSWORD: "bitte-aendern"
+      # Optional: festes Passwort. Ohne diese Zeile startet beim ersten Öffnen die Einrichtung,
+      # und du legst dein Passwort direkt in der App fest. Ein in der App gesetztes Passwort hat Vorrang.
+      # APP_PASSWORD: "dein-passwort"
       TZ: "Europe/Berlin"
       # Auf "true" setzen, wenn die App per HTTPS (Reverse Proxy) erreichbar ist
       COOKIE_SECURE: "false"

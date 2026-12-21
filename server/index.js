@@ -15,7 +15,9 @@ const PUBLIC_DIR = path.resolve(__dirname, '..', 'public');
 
 const PORT = Number(process.env.PORT) || 8080;
 const DATA_DIR = path.resolve(process.env.DATA_DIR || path.join(__dirname, '..', 'data'));
-const PASSWORD = process.env.APP_PASSWORD || '';
+// Der Platzhalter aus älteren Beispiel-Dateien gilt nicht als Passwort – dann startet die Einrichtung in der App.
+const PLACEHOLDERS = new Set(['bitte-aendern', 'changeme', 'change-me']);
+const PASSWORD = PLACEHOLDERS.has(process.env.APP_PASSWORD || '') ? '' : process.env.APP_PASSWORD || '';
 const COOKIE_SECURE = /^(1|true|yes)$/i.test(process.env.COOKIE_SECURE || '');
 const SESSION_DAYS = Number(process.env.SESSION_DAYS) || 30;
 const MAX_BODY = 20 * 1024 * 1024;

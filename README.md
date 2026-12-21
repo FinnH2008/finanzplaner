@@ -19,11 +19,10 @@ Technik: Node.js 24 ohne externe Abhängigkeiten, SQLite (in Node eingebaut), Ob
 ```bash
 git clone https://github.com/FinnH2008/finanzplaner.git
 cd finanzplaner
-# Passwort in docker-compose.yml anpassen (APP_PASSWORD)
 docker compose up -d --build
 ```
 
-Danach im Browser öffnen: `http://<IP-deines-Servers>:7786`
+Danach im Browser öffnen: `http://<IP-deines-Servers>:7786`. Beim ersten Öffnen startet die Einrichtung (Name, Konten, Budgets …) und du legst dort dein Passwort fest – es gibt kein Standardpasswort. Öffne die Adresse deshalb gleich nach dem Start selbst.
 
 Die Daten liegen in `./data/finanzplaner.db` neben der `docker-compose.yml`.
 
@@ -38,7 +37,7 @@ docker compose up -d --build
 
 | Variable        | Standard        | Bedeutung |
 |-----------------|-----------------|-----------|
-| `APP_PASSWORD`  | *(leer)*        | Passwort für die Anmeldung. Ist es leer, ist die App ohne Anmeldung erreichbar. |
+| `APP_PASSWORD`  | *(leer)*        | Optional: festes Passwort. Ohne Angabe legst du es in der Einrichtung bzw. unter Einstellungen → Sicherheit fest. Platzhalter wie `bitte-aendern` werden ignoriert. |
 | `PORT`          | `8080`          | Port im Container |
 | `TZ`            | `Europe/Berlin` | Zeitzone (bestimmt, was „heute“ ist, wichtig für Daueraufträge) |
 | `COOKIE_SECURE` | `false`         | Auf `true` setzen, wenn die App nur über HTTPS erreichbar ist |

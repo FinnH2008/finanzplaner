@@ -175,7 +175,7 @@ export function runOnboarding({ replay = false, onDone } = {}) {
 
   const security = {
     id: 'security', cta: 'Weiter',
-    view: () => html`<h1>Schütze deine Daten</h1><p class="lead">Wer im Heimnetz die Adresse kennt, könnte sonst deine Finanzen sehen. Lege ein Passwort fest – du bleibst auf diesem Gerät 30 Tage angemeldet.</p>
+    view: () => html`<h1>Schütze deine Daten</h1><p class="lead">Es gibt noch kein Passwort – wer im Heimnetz die Adresse kennt, könnte sonst deine Finanzen sehen. Lege jetzt dein eigenes fest – du bleibst auf diesem Gerät 30 Tage angemeldet.</p>
       <div class="stack">
         <label class="field">Passwort<input type="password" name="pw" autocomplete="new-password" minlength="6"><span class="hint">Mindestens 6 Zeichen</span></label>
         <label class="field">Wiederholen<input type="password" name="pw2" autocomplete="new-password"></label>
