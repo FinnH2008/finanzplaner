@@ -133,6 +133,16 @@ test('Benachrichtigung: Wochenübersicht und Kontostand-Warnung am Montag', asyn
   assert.deepEqual(tue, ['Kontostand niedrig']);
 });
 
+test('Benachrichtigung: Beträge lassen sich in Meldungen verbergen', async () => {
+  const { db, pusher, messages } = setup();
+  const now = new Date('2026-12-21T07:30:00Z');
+  db.prepare("INSERT INTO transactions (date, kind, amount_cents, account_id) VALUES ('2026-12-17', 'expense', 33000, 1)").run();
+  updateSettings(db, { notify_weekly: true, notify_lowbalance_cents: 50000, notify_upcoming: false, notify_budget: false, notify_hide_amounts: true });
+  await runNotifications(db, { pusher, now, tz: 'Europe/Berlin' });
+  for (const m of messages()) assert.doesNotMatch(m.body, /\d[\d.]*,\d\d/, m.title);
+  assert.match(messages().find((m) => m.title === 'Deine Woche im Überblick').body, /∗∗∗∗ €/);
+});
+
 test('Benachrichtigung: Erinnerung nur ohne manuelle Buchung heute', async () => {
   const { db, pusher } = setup();
   const tz = 'Europe/Berlin';

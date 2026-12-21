@@ -145,6 +145,7 @@ async function renderNotifications(el) {
       ${row({ ic: 'chart', color: '#8b5cf6', title: 'Wochenübersicht', sub: 'Montags: Einnahmen, Ausgaben, größter Posten', control: switchEl('notify_weekly', s.notify_weekly, 'data-setting="notify_weekly"') })}
       ${row({ ic: 'wallet', color: '#dc2626', title: 'Kontostand niedrig', sub: 'Wenn die Girokonten unter eine Grenze fallen', control: switchEl('low', low, 'data-setting="notify_lowbalance_cents" data-type="lowtoggle"') })}
       ${low ? html`<div class="row-extra"><label class="field">Grenze (${currencySymbol()})<input inputmode="decimal" value="${amountInput(s.notify_lowbalance_cents)}" data-setting="notify_lowbalance_cents" data-type="cents"></label></div>` : ''}
+      ${row({ ic: 'eye-off', color: '#16140e', title: 'Beträge verbergen', sub: 'Meldungen zeigen ∗∗∗∗ statt Beträgen – sicher auf dem Sperrbildschirm', control: switchEl('notify_hide_amounts', s.notify_hide_amounts, 'data-setting="notify_hide_amounts"') })}
     </div>
 
     <div class="group-title">Zeitpunkt</div>

@@ -3,7 +3,10 @@ import { localNow, toMinutes, addDays, monthRange } from './dates.js';
 import { getSettings } from './settings.js';
 import { upcoming, balances } from './service.js';
 
-const money = (cents, currency) => new Intl.NumberFormat('de-DE', { style: 'currency', currency }).format(cents / 100);
+const HIDDEN = '∗∗∗∗ €';
+// `currency` ist ein Währungscode – oder, bei „Beträge in Meldungen verbergen“, der String HIDDEN-Marker (Funktion)
+const money = (cents, currency) => (typeof currency === 'function' ? currency() : new Intl.NumberFormat('de-DE', { style: 'currency', currency }).format(cents / 100));
+const hidden = () => HIDDEN;
 
 function upcomingRule(db, s, t, cur) {
   if (!s.notify_upcoming || toMinutes(t.time) < toMinutes(s.notify_time)) return null;
@@ -36,7 +39,7 @@ function budgetRule(db, s, t, cur) {
     if (isDone.get(key) || (level === 80 && isDone.get(`budget:${r.id}:${t.date.slice(0, 7)}:100`))) continue;
     keys.push(key);
     if (level === 100) over = true;
-    lines.push(`${r.icon} ${r.name}: ${money(r.spent, cur)} von ${money(r.budget_cents, cur)} (${Math.round((r.spent * 100) / r.budget_cents)} %)`);
+    lines.push(`${r.icon} ${r.name}: ${money(r.spent, cur)} von ${money(r.budget_cents, cur)} (${typeof cur === 'function' ? '∗∗ ' : Math.round((r.spent * 100) / r.budget_cents)} %)`);
   }
   if (!keys.length) return null;
   return { keys, title: over ? 'Budget überschritten' : 'Budget fast aufgebraucht', body: lines.join('\n'), url: '/#/planung/budgets', tag: 'budget' };
@@ -85,7 +88,7 @@ export async function runNotifications(db, { pusher, now = new Date(), tz = proc
   const mark = db.prepare('INSERT OR IGNORE INTO notification_log (key, sent_at) VALUES (?, ?)');
 
   const messages = [upcomingRule, budgetRule, reminderRule, weeklyRule, lowBalanceRule]
-    .map((rule) => rule(db, s, t, s.currency))
+    .map((rule) => rule(db, s, t, s.notify_hide_amounts ? hidden : s.currency))
     .filter((m) => m && m.keys.some((k) => !done.get(k)));
 
   const sentTitles = [];

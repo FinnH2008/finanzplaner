@@ -26,6 +26,7 @@ export const SPEC = {
     if (!Number.isInteger(v) || v < 0 || v > 1e12) throw bad('Schwellwert ist ungültig');
     return v;
   } },
+  notify_hide_amounts: { def: false, parse: bool('Beträge verbergen') },
   notify_time: { def: '08:00', parse: time('Uhrzeit') },
 };
 
