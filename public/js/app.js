@@ -44,6 +44,7 @@ async function doRefresh() {
   const seq = ++renderSeq;
   const sameView = key === lastKey;
 
+  $('#app').dataset.page = r.key;
   const prevActive = $('.nav a.active');
   $$('.nav a').forEach((a) => a.classList.toggle('active', a.dataset.route === r.key));
   const nowActive = $('.nav a.active');

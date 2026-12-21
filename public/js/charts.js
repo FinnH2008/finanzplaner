@@ -7,11 +7,17 @@ function niceCeil(v) {
   const f = v / exp;
   return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * exp;
 }
-const chartWidth = () => Math.round(Math.max(320, Math.min(640, window.innerWidth - 56)));
+// Breite passend zum Platz: Handy = Fensterbreite, Desktop = Inhaltsbreite abzüglich Seitenleiste; span = Anteil der Karte
+const chartWidth = (span = 1) => {
+  const w = window.innerWidth;
+  if (w < 900) return Math.round(Math.max(320, Math.min(640, w - 56)));
+  const avail = Math.min(1180, w - 232) - 64 - 34;
+  return Math.round(Math.max(360, Math.min(1100, avail * span - (span < 1 ? 12 : 0))));
+};
 
 /** Einnahmen/Ausgaben je Monat als Doppelbalken. */
-export function barChart(series, current) {
-  const W = chartWidth(), H = W < 500 ? 190 : 220, P = { l: 38, r: 4, t: 8, b: 24 };
+export function barChart(series, current, { span = 1 } = {}) {
+  const W = chartWidth(span), H = W < 500 ? 190 : W < 800 ? 220 : 250, P = { l: 38, r: 4, t: 8, b: 24 };
   const max = niceCeil(Math.max(1, ...series.flatMap((s) => [s.income, s.expense])));
   const iw = W - P.l - P.r, ih = H - P.t - P.b;
   const slot = iw / series.length, bw = Math.max(3, Math.min(16, slot / 2 - 2));
@@ -34,8 +40,8 @@ export function barChart(series, current) {
 }
 
 /** Linie mit Fläche, z. B. Vermögensverlauf. points: [{ label, value }] */
-export function lineChart(points, { id = 'lc' } = {}) {
-  const W = chartWidth(), H = 170, P = { l: 4, r: 4, t: 14, b: 24 };
+export function lineChart(points, { id = 'lc', span = 1 } = {}) {
+  const W = chartWidth(span), H = W < 800 ? 170 : 200, P = { l: 4, r: 4, t: 14, b: 24 };
   if (points.length < 2) return html`<div class="muted small" style="padding:20px 0;text-align:center">Zu wenig Daten für einen Verlauf.</div>`;
   const vals = points.map((p) => p.value);
   let min = Math.min(...vals), max = Math.max(...vals);

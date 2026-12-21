@@ -31,7 +31,7 @@ export async function overview(el) {
   const bs = d.budgetSummary;
 
   render(el, html`
-    <div class="stack">
+    <div class="stack dash">
       <section class="hero">
         <div class="greeting">${greeting()}</div>
         ${raw(morphSvg({ shape: 'circle', size: 54, cls: 'tappable', channel: 'hero', cycle: 'circle,hex,star,diamond,blob', every: 4200 }))}
@@ -69,7 +69,7 @@ export async function overview(el) {
         </div>
       </section>
 
-      <section class="grid">
+      <section class="grid cols3">
         <div class="card"><div class="card-head"><h2>Anstehend</h2><a href="#/planung" class="link-btn">Alle</a></div>
           ${dueSoon.length ? html`<ul class="list">${dueSoon.slice(0, 5).map((u) => html`<li class="tap" data-action="edit-rec" data-id="${u.recurring_id}">
               <span class="badge" style="--c:${u.kind === 'transfer' ? '#2563eb' : u.category_color || '#94a3b8'}">${u.kind === 'transfer' ? raw(icon('repeat', { size: 20 })) : u.category_icon || raw(icon('tag', { size: 18 }))}</span>
@@ -97,7 +97,7 @@ export async function overview(el) {
             : emptyState('🧘', 'Keine Ausgaben in diesem Monat.')}
         </div>
 
-        <div class="card span-2"><div class="card-head"><h2>Verlauf</h2><a href="#/auswertung" class="link-btn">Auswertung</a></div>${barChart(d.series, state.month)}</div>
+        <div class="card span-2"><div class="card-head"><h2>Verlauf</h2><a href="#/auswertung" class="link-btn">Auswertung</a></div>${barChart(d.series, state.month, { span: window.innerWidth >= 1180 ? 2 / 3 : 1 })}</div>
 
         <div class="card"><div class="card-head"><h2>Sparziele</h2><a href="#/planung/ziele" class="link-btn">Alle</a></div>
           ${d.goals.length ? d.goals.slice(0, 4).map((g) => html`<button class="budget-row" data-action="deposit" data-id="${g.id}">

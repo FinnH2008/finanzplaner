@@ -43,10 +43,10 @@ export async function reports(el) {
       <div class="card kpi"><div class="label">Vermögen</div><div class="value num">${fmtRoundSigned(nwChange)}</div><div class="sub">Veränderung im Zeitraum</div></div>
     </div>
 
-    <div class="grid">
+    <div class="grid cols2">
       <div class="card span-2"><div class="card-head"><h2>Einnahmen &amp; Ausgaben</h2></div>${barChart(r.series, state.month)}</div>
 
-      <div class="card"><div class="card-head"><h2>Vermögensverlauf</h2><span class="muted small num">${fmtRound(r.series.at(-1).net_worth)}</span></div>${lineChart(nw, { id: 'nw' })}</div>
+      <div class="card"><div class="card-head"><h2>Vermögensverlauf</h2><span class="muted small num">${fmtRound(r.series.at(-1).net_worth)}</span></div>${lineChart(nw, { id: 'nw', span: 0.5 })}</div>
 
       <div class="card"><h2>Fix vs. variabel</h2>
         ${r.totals.expense ? html`

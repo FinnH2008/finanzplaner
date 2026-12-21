@@ -45,7 +45,7 @@ async function recurringTab() {
       <div class="card kpi"><div class="label">Fixkosten</div><div class="value num expense">${fmtRound(fixOut)}</div><div class="sub">pro Monat</div></div>
       <div class="card kpi"><div class="label">Bleibt übrig</div><div class="value num ${fixIn - fixOut >= 0 ? 'income' : 'expense'}">${fmtRound(fixIn - fixOut)}</div><div class="sub">nach Fixkosten</div></div>
     </div>
-    <div class="grid">
+    <div class="grid wide-left">
       <div>
         <div class="card-head" style="margin:0 6px 4px"><h2 style="font-size:17px">Daueraufträge</h2><button class="btn primary small" data-action="new-rec">${raw(icon('plus', { size: 16 }))} Neu</button></div>
         ${recs.length ? [group('income', 'Einnahmen'), group('expense', 'Ausgaben'), group('transfer', 'Umbuchungen & Sparen')]
