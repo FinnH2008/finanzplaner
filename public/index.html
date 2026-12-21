@@ -14,13 +14,15 @@
   <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
   <link rel="stylesheet" href="/css/styles.css">
+  <link rel="stylesheet" href="/css/skin.css">
+  <link rel="stylesheet" href="/css/motion.css">
   <script src="/theme.js"></script>
   <script src="/js/app.js" type="module"></script>
 </head>
 <body>
   <div id="login" class="login" hidden>
     <form id="login-form" class="login-card">
-      <img src="/icons/icon.svg" alt="" width="72" height="72">
+      <svg class="logo-mark" viewBox="0 0 76 76" aria-hidden="true"><rect x="8" y="42" width="14" height="26" fill="currentColor" opacity=".35"/><rect x="31" y="30" width="14" height="38" fill="currentColor" opacity=".6"/><rect x="54" y="14" width="14" height="54" fill="currentColor"/><polyline pathLength="1" points="6,36 28,22 42,28 66,6" fill="none" stroke="var(--accent)" stroke-width="4" stroke-linecap="square" stroke-linejoin="miter"/><circle cx="66" cy="6" r="4.500" fill="var(--accent)"/></svg>
       <h1>Finanzplaner</h1>
       <p class="muted">Melde dich an, um fortzufahren.</p>
       <label class="field">Passwort
@@ -35,6 +37,7 @@
 
   <div id="app" class="app" hidden>
     <nav class="nav" aria-label="Hauptnavigation">
+      <i class="nav-ind" aria-hidden="true"></i>
       <div class="brand"><img src="/icons/icon.svg" alt="" width="30" height="30"><span>Finanzplaner</span></div>
       <a href="#/" data-route="overview"><span data-icon="home"></span><span class="nav-label">Übersicht</span></a>
       <a href="#/buchungen" data-route="transactions"><span data-icon="list"></span><span class="nav-label">Buchungen</span></a>

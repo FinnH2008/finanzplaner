@@ -1,6 +1,7 @@
 // Wiederverwendbare UI-Bausteine: Bottom-Sheet, Bestätigungen, Toasts, Chips, Schalter.
 import { $, html, raw, esc, render, haptic } from './util.js';
 import { icon } from './icons.js';
+import { enhance, sheetOrigin } from './motion.js';
 
 // ---------- Toast ----------
 let toastTimer;
@@ -60,8 +61,10 @@ export function openSheet({ title, body, submitLabel = 'Speichern', onSubmit, on
   const handler = onInput ? (e) => onInput(e, form) : null;
   form.oninput = handler;
   form.onchange = handler;
-  if (!dlg.open) dlg.showModal();
+  dlg._cancelClose?.();
+  if (!dlg.open) { dlg.showModal(); sheetOrigin(dlg); }
   $('#dialog-body').scrollTop = 0;
+  enhance($('#dialog-body'), { fresh: false, rise: false, key: 'sheet' });
   onOpen?.(form);
   return form;
 }
@@ -89,6 +92,7 @@ export function askConfirm({ title, text, label = 'Löschen', danger = true }) {
     $('#confirm-cancel').onclick = done;
     dlg.addEventListener('close', () => resolve(result), { once: true });
     dlg.showModal();
+    sheetOrigin(dlg);
   });
 }
 

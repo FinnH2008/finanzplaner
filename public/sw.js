@@ -1,10 +1,10 @@
 // Service Worker: App-Shell offline, API-Lesezugriffe mit Offline-Fallback, Push-Benachrichtigungen.
-const VERSION = 'v3';
+const VERSION = 'v4';
 const SHELL_CACHE = `fp-shell-${VERSION}`;
 const DATA_CACHE = `fp-data-${VERSION}`;
 const SHELL = [
-  '/', '/index.html', '/theme.js', '/css/styles.css', '/manifest.webmanifest',
-  '/js/app.js', '/js/api.js', '/js/state.js', '/js/util.js', '/js/icons.js', '/js/ui.js', '/js/forms.js', '/js/charts.js', '/js/cache.js', '/js/push.js', '/js/onboarding.js',
+  '/', '/index.html', '/theme.js', '/css/styles.css', '/css/skin.css', '/css/motion.css', '/manifest.webmanifest',
+  '/js/app.js', '/js/api.js', '/js/state.js', '/js/util.js', '/js/icons.js', '/js/ui.js', '/js/forms.js', '/js/charts.js', '/js/cache.js', '/js/push.js', '/js/onboarding.js', '/js/motion.js', '/js/morph.js',
   '/js/views/common.js', '/js/views/overview.js', '/js/views/transactions.js', '/js/views/planning.js', '/js/views/reports.js', '/js/views/settings.js',
   '/icons/icon.svg', '/icons/icon-192.png', '/icons/apple-touch-icon.png',
 ];

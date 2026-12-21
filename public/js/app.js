@@ -12,6 +12,7 @@ import { reports, setReportMonths } from './views/reports.js';
 import { settings, settingsActions, settingsChange, restoreFile, installPrompt, SETTINGS_TITLES } from './views/settings.js';
 import { runOnboarding } from './onboarding.js';
 import { cache } from './cache.js';
+import { enhance, transition, moveNavIndicator, nudgeNavIcon } from './motion.js';
 
 const view = $('#view');
 
@@ -29,15 +30,26 @@ function currentRoute() {
   return { ...route, name: ROUTES[name] ? name : '', sub };
 }
 
+const ORDER = ['overview', 'transactions', 'planning', 'reports', 'settings'];
+const SUBS = { planning: ['', 'budgets', 'ziele'] };
+const rank = (r) => ORDER.indexOf(r.key) * 10 + (r.key === 'settings' ? (r.sub ? 1 : 0) : Math.max(0, (SUBS[r.key] || []).indexOf(r.sub)));
 let renderSeq = 0;
 let lastKey = '';
+let lastRank = 0;
+let pendingDir = null; // gesetzt beim Monatswechsel: Seite gleitet in diese Richtung
 async function doRefresh() {
   const r = currentRoute();
   const key = `${r.name}/${r.sub}`;
   const seq = ++renderSeq;
   const sameView = key === lastKey;
 
+  const prevActive = $('.nav a.active');
   $$('.nav a').forEach((a) => a.classList.toggle('active', a.dataset.route === r.key));
+  const nowActive = $('.nav a.active');
+  if (nowActive && nowActive !== prevActive && lastKey) nudgeNavIcon(nowActive);
+  moveNavIndicator(!!lastKey);
+  const monthDir = pendingDir;
+  pendingDir = null;
   const title = r.key === 'settings' ? SETTINGS_TITLES[r.sub] ?? 'Einstellungen' : r.title;
   $('#title').textContent = title;
   document.title = `${title} · Finanzplaner`;
@@ -45,21 +57,35 @@ async function doRefresh() {
   $('#back').hidden = !(r.key === 'settings' && r.sub);
   $('.top-settings').hidden = r.key === 'settings';
 
-  if (!sameView) {
-    view.style.animation = 'none'; void view.offsetHeight; view.style.animation = '';
-    render(view, html`<div class="stack"><div class="skel" style="height:150px"></div><div class="skel" style="height:110px"></div><div class="skel" style="height:200px"></div></div>`);
-  }
+  const skeleton = () => { if (seq === renderSeq) render(view, html`<div class="stack"><div class="skel" style="height:150px"></div><div class="skel" style="height:110px"></div><div class="skel" style="height:200px"></div></div>`); };
+  let skelTimer = 0;
+  if (!lastKey) skeleton();
+  else if (!sameView) skelTimer = setTimeout(skeleton, 400); // erst bei langsamer Antwort; sonst bleibt die alte Seite stehen
   try {
     await loadRefs();
     if (seq !== renderSeq) return;
     const tmp = document.createElement('div');
     await r.view(tmp, r.sub);
+    clearTimeout(skelTimer);
     if (seq !== renderSeq) return;
     const y = sameView ? window.scrollY : 0;
-    view.replaceChildren(...tmp.childNodes);
-    window.scrollTo(0, y);
+    const first = !lastKey;
+    const fresh = !sameView;
+    const swap = () => {
+      view.replaceChildren(...tmp.childNodes);
+      view.classList.toggle('settled', sameView && !monthDir);
+      window.scrollTo(0, y);
+      enhance(view, { fresh, key, rise: fresh || !!monthDir });
+    };
+    const dir = rank(r) >= lastRank ? 'fwd' : 'back';
     lastKey = key;
+    lastRank = rank(r);
+    if (first) { view.style.animation = 'none'; void view.offsetHeight; view.style.animation = ''; swap(); }
+    else if (!sameView) await transition('nav', swap, { dir });
+    else if (monthDir) await transition('nav', swap, { dir: monthDir });
+    else await transition('same', swap);
   } catch (e) {
+    clearTimeout(skelTimer);
     if (e.status === 401) return;
     render(view, html`<div class="card"><div class="empty"><span class="big">⚠️</span>${e.message}<div><button class="btn small" data-reload>Neu laden</button></div></div></div>`);
   }
@@ -68,7 +94,16 @@ hooks.refresh = doRefresh;
 window.addEventListener('hashchange', () => { doRefresh(); view.focus({ preventScroll: true }); });
 
 function updateMonthLabel() { $('#month-label').textContent = monthName(state.month); }
-const setMonth = (m) => { state.month = m; updateMonthLabel(); doRefresh(); };
+const setMonth = (m) => {
+  const dir = m > state.month ? 'fwd' : 'back';
+  if (m === state.month) return;
+  pendingDir = dir;
+  state.month = m;
+  updateMonthLabel();
+  const l = $('#month-label');
+  l.classList.remove('slide-fwd', 'slide-back'); void l.offsetWidth; l.classList.add(`slide-${dir}`);
+  doRefresh();
+};
 
 // ---------- Aktionen ----------
 function filterSheet() {
@@ -193,7 +228,10 @@ $('#login-form').addEventListener('submit', async (e) => {
     await api('/api/login', { method: 'POST', body: { password: e.target.password.value } });
     e.target.reset();
     await start();
-  } catch (err) { $('#login-error').textContent = err.message; }
+  } catch (err) {
+    $('#login-error').textContent = err.message;
+    const c = $('.login-card'); c.classList.remove('shake'); void c.offsetWidth; c.classList.add('shake');
+  }
 });
 
 // ---------- PWA ----------

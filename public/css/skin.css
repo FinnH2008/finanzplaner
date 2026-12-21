@@ -1,0 +1,109 @@
+/* ============ Skin: „Papier & Tinte“ ============
+   Wärmeres Papier statt kaltem Blau, harte Kanten statt Wattebäuschen, keine Verläufe, keine Glasflächen.
+   Liegt über styles.css und überschreibt dort nur Optik, nicht Struktur. */
+:root {
+  --bg: #f1eee6; --surface: #fbfaf6; --surface-2: #e9e5da; --text: #16140e; --muted: #6c6759; --border: #d9d4c6;
+  --income: #1d7a3e; --expense: #c23b2a; --transfer: #2b5fb4; --warn: #b86e00;
+  --ink: #16140e; --paper: #f1eee6;
+  --radius: 10px; --radius-sm: 6px; --shadow: none;
+}
+:root[data-scheme="dark"] {
+  --bg: #0d0d0b; --surface: #161613; --surface-2: #20201c; --text: #ece8dc; --muted: #8e8a7c; --border: #2a2924;
+  --income: #5fd68a; --expense: #ff7a66; --transfer: #7aa7f0; --warn: #f0b429;
+  --ink: #ece8dc; --paper: #0d0d0b;
+}
+body { font-feature-settings: "tnum" 1, "cv11" 1; letter-spacing: -.003em; }
+h1, h2, h3 { letter-spacing: -.02em; }
+
+/* Karten, Gruppen, Listen: Linien statt Schatten */
+.card, .group, .acc-card { border-radius: var(--radius); box-shadow: none; }
+.group { border-radius: var(--radius); }
+.card > h2, .card-head h2 { font-weight: 700; }
+.section-title, .group-title { letter-spacing: .09em; font-size: 12px; }
+.list > li.tap { border-radius: 6px; }
+.tip { border-radius: 6px; border-left: 3px solid var(--accent); background: var(--surface-2); }
+.tip .ic { color: var(--text); }
+.pill, .hero .pill-light { border-radius: 4px; }
+.badge { border-radius: 8px; background: color-mix(in srgb, var(--c, #64748b) 16%, var(--surface)); }
+.badge.sm { border-radius: 6px; }
+.row-ic { border-radius: 6px; background: color-mix(in srgb, var(--c) 13%, var(--surface)); }
+.status-card .st-ic, .feature .row-ic { border-radius: 8px; }
+.dot { border-radius: 2px; }
+
+/* Hero: Tinte auf Papier, mit lebendiger Form */
+.hero { background: var(--ink); color: var(--paper); border-radius: var(--radius); box-shadow: none; padding: 18px 18px 16px; }
+.hero::before, .hero::after { display: none; }
+.hero .label { opacity: .66; font-weight: 500; letter-spacing: .02em; }
+.hero .greeting { opacity: .9; font-weight: 600; }
+.hero .big { font-size: 40px; font-weight: 700; letter-spacing: -.045em; margin: 6px 0 14px; }
+.hero .pill-light { background: color-mix(in srgb, var(--paper) 14%, transparent); }
+.hero .morph { position: absolute; right: 14px; top: 14px; width: 54px; height: 54px; fill: var(--accent-d); cursor: pointer; }
+:root[data-scheme="dark"] .hero .morph { fill: var(--accent-d); }
+
+/* Buttons, Felder, Chips: kantiger */
+.btn { border-radius: 8px; }
+.btn.small { border-radius: 6px; }
+.btn.primary { box-shadow: none; }
+.icon-btn { border-radius: 6px; }
+input, select, textarea { border-radius: 8px; }
+.chip span { border-radius: 6px; }
+.qchip { border-radius: 6px; box-shadow: none; }
+.segmented { border-radius: 8px; }
+.segmented label { border-radius: 6px; }
+.tabs { border-radius: 8px; }
+.tabs a { border-radius: 6px; }
+.tabs a.active, .segmented label:has(input:checked) { box-shadow: 0 1px 0 rgb(0 0 0 / 10%); }
+.swatch { border-radius: 6px; }
+.bar, .bar > span { border-radius: 2px; }
+.bar { height: 6px; }
+.bar.thick { height: 10px; }
+.flowbar { border-radius: 2px; height: 6px; }
+.callout, .acc-edit { border-radius: 8px; }
+.kpi .value, .stat3 .value { font-weight: 700; }
+.skel { border-radius: var(--radius); }
+.onb-dots i { border-radius: 0; height: 3px; }
+.login-card h1 { font-weight: 700; }
+
+/* Navigation */
+.nav { background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.nav a { font-size: 10.5px; font-weight: 600; letter-spacing: .01em; }
+.nav-ind { position: absolute; top: -1px; left: 0; height: 3px; width: 28px; background: var(--accent); pointer-events: none; display: block; }
+.nav-fab { box-shadow: 0 8px 20px color-mix(in srgb, var(--accent) 38%, transparent); }
+.topbar { background: color-mix(in srgb, var(--bg) 92%, transparent); }
+.topbar h1 { font-weight: 700; letter-spacing: -.03em; }
+.month-switch { border-radius: 8px; }
+.month-label { font-weight: 600; }
+.toast { border-radius: 8px; background: var(--ink); color: var(--paper); box-shadow: none; }
+.toast.err { background: var(--expense); color: #fff; }
+.toast-action { color: var(--accent-d); }
+:root[data-scheme="dark"] .toast-action { color: var(--accent-l); }
+
+/* Sheets */
+.sheet { border-radius: 14px 14px 0 0; box-shadow: none; border: 1px solid var(--border); border-bottom: 0; }
+.sheet::backdrop { background: rgb(14 12 6 / 56%); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.sheet-handle { width: 36px; height: 4px; border-radius: 0; }
+@media (min-width: 640px) { .sheet { border-radius: 14px; border-bottom: 1px solid var(--border); } }
+
+/* Leere Zustände und Logo */
+.empty .big { display: grid; place-items: center; margin-bottom: 10px; }
+.empty .morph { fill: var(--surface-2); stroke: var(--border); stroke-width: 1.5; }
+.logo-mark { width: 76px; height: 76px; }
+
+/* Onboarding */
+.onb-art { background: none; box-shadow: none; width: auto; height: auto; border-radius: 0; display: block; font-size: inherit; }
+.onb-art .morph { fill: var(--accent); }
+.onb-top .morph { fill: var(--accent); flex: none; }
+.feature .row-ic { width: 42px; height: 42px; }
+
+/* Schalter: Rechteck, das beim Einschalten zum Kreis wird */
+.switch { width: 50px; height: 30px; }
+.switch span { border-radius: 6px; border-width: 1.5px; background: var(--surface-2); transition: background .25s, border-color .25s, border-radius .35s; }
+.switch span::after {
+  top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 3px; background: var(--muted); box-shadow: none;
+  transition: transform .4s cubic-bezier(.3, 1.6, .5, 1), width .18s, border-radius .35s, background .25s;
+}
+.switch input:active + span::after { width: 27px; }
+.switch input:checked + span { background: var(--accent); border-color: var(--accent); border-radius: 15px; }
+.switch input:checked + span::after { transform: translateX(20px); border-radius: 50%; background: var(--on-accent); }
+.switch input:checked:active + span::after { transform: translateX(13px); }
+.rec-ic { display: inline-flex; vertical-align: -2px; color: var(--muted); }

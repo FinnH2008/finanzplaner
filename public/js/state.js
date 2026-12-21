@@ -1,5 +1,6 @@
 import { api } from './api.js';
 import { localToday, setCurrency } from './util.js';
+import { themeTransition } from './motion.js';
 
 export const state = {
   month: localToday().slice(0, 7),
@@ -40,5 +41,5 @@ const get = (k, d) => { try { return localStorage.getItem(k) || d; } catch { ret
 const set = (k, v) => { try { localStorage.setItem(k, v); } catch { /* privater Modus */ } };
 export const getTheme = () => get('fp_theme', 'system');
 export const getAccent = () => get('fp_accent', 'teal');
-export function setTheme(v) { set('fp_theme', v); window.fpApplyTheme?.(); }
-export function setAccent(v) { set('fp_accent', v); window.fpApplyTheme?.(); }
+export function setTheme(v) { set('fp_theme', v); themeTransition(() => window.fpApplyTheme?.()); }
+export function setAccent(v) { set('fp_accent', v); themeTransition(() => window.fpApplyTheme?.()); }

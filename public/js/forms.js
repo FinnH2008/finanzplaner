@@ -6,6 +6,14 @@ import {
   INTERVALS, KIND_LABEL, ACCOUNT_TYPES, ACCOUNT_ICONS, haptic,
 } from './util.js';
 import { openSheet, closeSheet, askConfirm, toast, chip, segmented } from './ui.js';
+import { flyCoins, confetti, lastTap } from './motion.js';
+
+/** Münzen fliegen zum Vermögen (oder zur Buchungsliste), wenn eine Buchung gespeichert wurde. */
+function coinsFor(kind, cents) {
+  if (kind === 'transfer') return;
+  const target = () => document.querySelector('.hero .big') || document.querySelector('.nav a[data-route="transactions"] .ic');
+  flyCoins({ from: { x: lastTap.x, y: lastTap.y }, target, count: Math.min(5, 1 + Math.floor(cents / 25000)), tone: kind, symbol: currencySymbol(), delay: 260 });
+}
 
 function requireAmount(form, name = 'amount', label = 'Betrag') {
   const c = parseAmount(form.elements[name].value);
@@ -140,6 +148,7 @@ export function transactionForm(tx = null, defaults = {}) {
       } else {
         await api('/api/transactions', { method: 'POST', body: p });
         toast('Buchung gespeichert');
+        coinsFor(p.kind, p.amount_cents);
       }
       haptic(15);
       refresh();
@@ -333,8 +342,11 @@ export function depositForm(g) {
     submitLabel: 'Buchen',
     onSubmit: async (form) => {
       const c = requireAmount(form);
-      await api(`/api/goals/${g.id}/deposit`, { method: 'POST', body: { amount_cents: form.elements.dir.value === 'out' ? -c : c } });
-      toast('Sparziel aktualisiert');
+      const delta = form.elements.dir.value === 'out' ? -c : c;
+      await api(`/api/goals/${g.id}/deposit`, { method: 'POST', body: { amount_cents: delta } });
+      const reached = g.saved_cents < g.target_cents && g.saved_cents + delta >= g.target_cents;
+      toast(reached ? 'Ziel erreicht!' : 'Sparziel aktualisiert');
+      if (reached) setTimeout(() => confetti({ x: innerWidth / 2, y: innerHeight * 0.45 }, 70), 350);
       haptic(15);
       refresh();
     },

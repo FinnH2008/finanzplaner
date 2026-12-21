@@ -6,6 +6,8 @@ import { icon } from './icons.js';
 import { toast } from './ui.js';
 import { pushSupport, enablePush } from './push.js';
 import { setAccent, getAccent } from './state.js';
+import { morphSvg, SHAPE_NAMES } from './morph.js';
+import { enhance, confetti } from './motion.js';
 
 const CURRENCIES = { EUR: 'Euro (€)', CHF: 'Franken (CHF)', USD: 'US-Dollar ($)', GBP: 'Pfund (£)', PLN: 'Złoty (zł)', CZK: 'Krone (Kč)', SEK: 'Krone (kr)', NOK: 'Krone (kr)', DKK: 'Krone (kr)' };
 const BUDGET_SUGGESTIONS = [['Lebensmittel', 35000], ['Restaurant & Café', 8000], ['Freizeit', 8000], ['Mobilität', 12000], ['Kleidung', 5000], ['Haushalt', 5000]];
@@ -40,14 +42,14 @@ export function runOnboarding({ replay = false, onDone } = {}) {
   // ----- Schritte -----
   const welcome = {
     id: 'welcome', cta: 'Los geht’s',
-    view: () => html`<div class="onb-art" aria-hidden="true">💶</div>
+    view: () => html`<div class="onb-art" aria-hidden="true">${raw(morphSvg({ shape: 'blob', size: 104, cycle: 'blob,circle,star,square,hex', every: 2100 }))}</div>
       <h1>Willkommen beim Finanzplaner</h1>
       <p class="lead">In wenigen Minuten ist alles eingerichtet. Du kannst jeden Schritt überspringen und später in den Einstellungen nachholen.</p>
       <div class="feature-list">
-        <div class="feature"><span class="row-ic" style="--c:#16a34a">💳</span><div><b>Einnahmen & Ausgaben</b><span class="t">In Sekunden erfasst – auch unterwegs.</span></div></div>
-        <div class="feature"><span class="row-ic" style="--c:#2563eb">🗓️</span><div><b>Daueraufträge</b><span class="t">Miete, Gehalt & Abos buchen sich selbst.</span></div></div>
-        <div class="feature"><span class="row-ic" style="--c:#f59e0b">🎯</span><div><b>Budgets & Sparziele</b><span class="t">Behalte den Überblick und erreiche deine Ziele.</span></div></div>
-        <div class="feature"><span class="row-ic" style="--c:#8b5cf6">🔔</span><div><b>Erinnerungen</b><span class="t">Push-Nachrichten vor fälligen Zahlungen.</span></div></div>
+        <div class="feature"><span class="row-ic" style="--c:#1d7a3e">${raw(icon('wallet', { size: 22 }))}</span><div><b>Einnahmen & Ausgaben</b><span class="t">In Sekunden erfasst – auch unterwegs.</span></div></div>
+        <div class="feature"><span class="row-ic" style="--c:#2b5fb4">${raw(icon('calendar', { size: 22 }))}</span><div><b>Daueraufträge</b><span class="t">Miete, Gehalt & Abos buchen sich selbst.</span></div></div>
+        <div class="feature"><span class="row-ic" style="--c:#b86e00">${raw(icon('target', { size: 22 }))}</span><div><b>Budgets & Sparziele</b><span class="t">Behalte den Überblick und erreiche deine Ziele.</span></div></div>
+        <div class="feature"><span class="row-ic" style="--c:#16140e">${raw(icon('bell', { size: 22 }))}</span><div><b>Erinnerungen</b><span class="t">Push-Nachrichten vor fälligen Zahlungen.</span></div></div>
       </div>`,
   };
 
@@ -220,7 +222,8 @@ export function runOnboarding({ replay = false, onDone } = {}) {
 
   const done = {
     id: 'done', cta: 'Zur App', last: true,
-    view: () => html`<div class="onb-art" aria-hidden="true">🎉</div><h1>Alles bereit${state.settings.display_name ? `, ${state.settings.display_name}` : ''}!</h1>
+    wire: () => setTimeout(() => confetti({ x: innerWidth / 2, y: innerHeight * 0.32 }, 80), 350),
+    view: () => html`<div class="onb-art" aria-hidden="true">${raw(morphSvg({ shape: 'star', size: 104, cycle: 'star,hex,star,diamond', every: 1800 }))}</div><h1>Alles bereit${state.settings.display_name ? `, ${state.settings.display_name}` : ''}!</h1>
       <p class="lead">Tippe unten auf das <b>＋</b>, um deine erste Buchung zu erfassen. In den Einstellungen kannst du jederzeit alles anpassen.</p>
       <div class="callout">${raw(icon('phone', { size: 18 }))} Tipp: Installiere die App auf deinem Startbildschirm – dann startet sie wie jede andere App.</div>`,
   };
@@ -232,10 +235,11 @@ export function runOnboarding({ replay = false, onDone } = {}) {
     $('#app').hidden = true;
     root.hidden = false;
     render(root, html`
-      <div class="onb-top"><div class="onb-dots" aria-label="Schritt ${index + 1} von ${steps.length}">${steps.map((_, i) => html`<i class="${i <= index ? 'on' : ''}"></i>`)}</div>
+      <div class="onb-top">${raw(morphSvg({ shape: SHAPE_NAMES[index % SHAPE_NAMES.length], size: 30, channel: 'onb' }))}<div class="onb-dots" aria-label="Schritt ${index + 1} von ${steps.length}">${steps.map((_, i) => html`<i class="${i <= index ? 'on' : ''}"></i>`)}</div>
         ${index > 0 && !step.last ? html`<button class="onb-skip" id="onb-skip">${replay ? 'Abbrechen' : 'Überspringen'}</button>` : ''}</div>
       <div class="onb-main" id="onb-main">${step.view()}<p class="error" id="onb-error" role="alert"></p></div>
       <div class="onb-bottom">${index > 0 ? html`<button class="btn ghost" id="onb-back">Zurück</button>` : ''}<button class="btn primary" id="onb-next">${step.cta}</button></div>`);
+    enhance(root, { fresh: false, rise: false, key: 'onb' });
     step.wire?.();
     $('#onb-main', root).scrollTop = 0;
 

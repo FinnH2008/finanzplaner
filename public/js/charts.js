@@ -24,8 +24,8 @@ export function barChart(series, current) {
     return html`<g data-action="goto-month" data-month="${s.month}" style="cursor:pointer">
       <title>${monthName(s.month)}: Einnahmen ${fmt(s.income)}, Ausgaben ${fmt(s.expense)}</title>
       <rect x="${cx - slot / 2}" y="${P.t}" width="${slot}" height="${ih}" fill="transparent"/>
-      <rect class="bar-in" x="${cx - bw - 1}" y="${y(s.income)}" width="${bw}" height="${Math.max(0, P.t + ih - y(s.income))}" rx="${Math.min(3, bw / 2)}"/>
-      <rect class="bar-out" x="${cx + 1}" y="${y(s.expense)}" width="${bw}" height="${Math.max(0, P.t + ih - y(s.expense))}" rx="${Math.min(3, bw / 2)}"/>
+      <rect class="bar-in" style="--i:${i}" x="${cx - bw - 1}" y="${y(s.income)}" width="${bw}" height="${Math.max(0, P.t + ih - y(s.income))}" rx="1"/>
+      <rect class="bar-out" style="--i:${i}" x="${cx + 1}" y="${y(s.expense)}" width="${bw}" height="${Math.max(0, P.t + ih - y(s.expense))}" rx="1"/>
       <text x="${cx}" y="${H - 7}" text-anchor="middle" class="${s.month === current ? 'current' : ''}">${series.length > 12 && i % 2 ? '' : label.slice(0, series.length > 6 ? 3 : 5)}</text>
     </g>`;
   });
@@ -51,10 +51,10 @@ export function lineChart(points, { id = 'lc' } = {}) {
   const step = Math.ceil(points.length / 6);
   return html`<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Verlauf">
     <defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--accent);stop-opacity:.28"/><stop offset="1" style="stop-color:var(--accent);stop-opacity:0"/></linearGradient></defs>
-    <path d="${area}" fill="url(#${id})"/>
-    <path d="${line}" fill="none" style="stroke:var(--accent)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+    <path class="area" d="${area}" fill="url(#${id})"/>
+    <path class="line" pathLength="1" d="${line}" fill="none" style="stroke:var(--accent)" stroke-width="2.5" stroke-linejoin="miter" stroke-linecap="square"/>
     ${points.map((p, i) => (i % step === 0 || i === points.length - 1 ? html`<text x="${x(i)}" y="${H - 6}" text-anchor="${i === 0 ? 'start' : i === points.length - 1 ? 'end' : 'middle'}">${p.label}</text>` : ''))}
-    <circle cx="${x(points.length - 1)}" cy="${y(last.value)}" r="4.5" style="fill:var(--accent);stroke:var(--surface)" stroke-width="2"/>
+    <circle class="end-dot" cx="${x(points.length - 1)}" cy="${y(last.value)}" r="4.5" style="fill:var(--accent);stroke:var(--surface)" stroke-width="2"/>
     ${points.map((p, i) => html`<circle cx="${x(i)}" cy="${y(p.value)}" r="12" fill="transparent"><title>${p.title || p.label}: ${fmt(p.value)}</title></circle>`)}
   </svg>`;
 }
@@ -62,10 +62,10 @@ export function lineChart(points, { id = 'lc' } = {}) {
 /** Ringdiagramm mit Gesamtsumme in der Mitte. items: [{ label, value, color }] */
 export function donut(items, total, centerLabel) {
   const R = 54, C = 2 * Math.PI * R;
-  let offset = 0;
+  let offset = 0, segIndex = 0;
   const segs = items.map((it) => {
     const len = total ? Math.max(0, (it.value / total) * C - (items.length > 1 ? 1.5 : 0)) : 0;
-    const s = html`<circle r="${R}" cx="75" cy="75" fill="none" stroke="${it.color}" stroke-width="18"
+    const s = html`<circle class="donut-seg" style="--i:${segIndex++}" r="${R}" cx="75" cy="75" fill="none" stroke="${it.color}" stroke-width="18"
       stroke-dasharray="${len} ${C - len}" stroke-dashoffset="${-offset}" transform="rotate(-90 75 75)"><title>${it.label}: ${fmt(it.value)}</title></circle>`;
     offset += total ? (it.value / total) * C : 0;
     return s;
@@ -84,5 +84,5 @@ export function sparkline(values, { w = 90, h = 28 } = {}) {
   const min = Math.min(...values), max = Math.max(...values);
   const span = max - min || 1;
   const pts = values.map((v, i) => `${((w * i) / (values.length - 1)).toFixed(1)},${(h - 3 - ((v - min) / span) * (h - 6)).toFixed(1)}`).join(' ');
-  return html`<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  return html`<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"/></svg>`;
 }

@@ -5,6 +5,7 @@ import { icon } from '../icons.js';
 import { barChart, donut } from '../charts.js';
 import { emptyState, txRow, accountIcon } from './common.js';
 import { cache } from '../cache.js';
+import { morphSvg } from '../morph.js';
 
 function greeting() {
   const h = new Date().getHours();
@@ -32,7 +33,8 @@ export async function overview(el) {
   render(el, html`
     <div class="stack">
       <section class="hero">
-        <div class="greeting">${greeting()} 👋</div>
+        <div class="greeting">${greeting()}</div>
+        ${raw(morphSvg({ shape: 'circle', size: 54, cls: 'tappable', channel: 'hero', cycle: 'circle,hex,star,diamond,blob', every: 4200 }))}
         <div class="label" style="margin-top:10px">Vermögen heute</div>
         <div class="big num">${fmt(d.totalBalance)}</div>
         <div class="hero-row">
@@ -49,7 +51,7 @@ export async function overview(el) {
           <div><div class="label">Saldo</div><div class="value num ${d.saldo >= 0 ? 'income' : 'expense'}">${fmtRoundSigned(d.saldo)}</div></div>
         </div>
         ${flowTotal ? html`<div class="flowbar" aria-hidden="true"><i style="width:${(d.income / flowTotal) * 100}%;background:var(--income)"></i><i style="width:${(d.expense / flowTotal) * 100}%;background:var(--expense)"></i></div>` : ''}
-        ${isCurrent && bs && bs.perDay != null ? html`<div class="tip">${raw(icon('sparkle'))}<span>Im Budget bleiben: <b>${fmt(bs.perDay)}</b> pro Tag für die restlichen ${bs.daysLeft} Tage</span></div>`
+        ${isCurrent && bs && bs.perDay != null ? html`<div class="tip">${raw(icon('target', { size: 20 }))}<span>Im Budget bleiben: <b>${fmt(bs.perDay)}</b> pro Tag für die restlichen ${bs.daysLeft} Tage</span></div>`
           : isCurrent && bs && bs.remaining < 0 ? html`<div class="tip" style="background:color-mix(in srgb,var(--expense) 12%,var(--surface))">${raw(icon('info'))}<span>Budgets überschritten um <b>${fmt(-bs.remaining)}</b></span></div>` : ''}
       </section>
 
@@ -70,7 +72,7 @@ export async function overview(el) {
       <section class="grid">
         <div class="card"><div class="card-head"><h2>Anstehend</h2><a href="#/planung" class="link-btn">Alle</a></div>
           ${dueSoon.length ? html`<ul class="list">${dueSoon.slice(0, 5).map((u) => html`<li class="tap" data-action="edit-rec" data-id="${u.recurring_id}">
-              <span class="badge" style="--c:${u.kind === 'transfer' ? '#2563eb' : u.category_color || '#94a3b8'}">${u.kind === 'transfer' ? '🔁' : u.category_icon || '❔'}</span>
+              <span class="badge" style="--c:${u.kind === 'transfer' ? '#2563eb' : u.category_color || '#94a3b8'}">${u.kind === 'transfer' ? raw(icon('repeat', { size: 20 })) : u.category_icon || raw(icon('tag', { size: 18 }))}</span>
               <div class="grow"><div class="title">${u.name}</div><div class="meta">${fmtDay(u.date)}</div></div>
               <span class="amount num ${u.kind}">${u.kind === 'income' ? '+' : u.kind === 'expense' ? '−' : ''}${fmt(u.amount_cents)}</span></li>`)}</ul>`
             : emptyState('📭', 'Keine Daueraufträge in den nächsten 30 Tagen.', html`<button class="btn small" data-action="new-rec">Dauerauftrag anlegen</button>`)}
