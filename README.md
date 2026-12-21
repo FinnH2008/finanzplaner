@@ -23,7 +23,7 @@ cd finanzplaner
 docker compose up -d --build
 ```
 
-Danach im Browser öffnen: `http://<IP-deines-Servers>:8080`
+Danach im Browser öffnen: `http://<IP-deines-Servers>:7786`
 
 Die Daten liegen in `./data/finanzplaner.db` neben der `docker-compose.yml`.
 
@@ -50,7 +50,7 @@ docker compose up -d --build
 
 ## Als App installieren (PWA)
 
-Browser installieren eine PWA vollständig (mit Offline-Modus) nur über **HTTPS** oder über `localhost`. Über eine reine LAN-Adresse wie `http://192.168.1.10:8080` funktioniert die App ganz normal im Browser, bietet aber meist kein „Installieren“ an.
+Browser installieren eine PWA vollständig (mit Offline-Modus) nur über **HTTPS** oder über `localhost`. Über eine reine LAN-Adresse wie `http://192.168.1.10:7786` funktioniert die App ganz normal im Browser, bietet aber meist kein „Installieren“ an.
 
 Möglichkeiten für HTTPS zu Hause:
 

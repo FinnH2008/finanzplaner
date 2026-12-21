@@ -5,7 +5,7 @@ services:
     container_name: finanzplaner
     restart: unless-stopped
     ports:
-      - "8080:8080"
+      - "7786:8080"
     environment:
       # Start-Passwort – unbedingt ändern! Leer lassen = Passwort später in der App festlegen.
       # Ein in der App gesetztes Passwort hat Vorrang.
