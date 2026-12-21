@@ -241,6 +241,10 @@ test('Passwort in der App festlegen, ändern und Anmeldung erzwingen', async () 
   assert.equal((await call('/api/password', { method: 'PUT', body: { current: 'neues-passwort', password: 'noch-neuer' } })).status, 200);
   assert.equal((await call('/api/login', { method: 'POST', body: { password: 'noch-neuer' }, jar: false })).status, 200);
   assert.equal((await call('/api/settings')).data.passwordSource, 'app');
+  // Passwort nur prüfen
+  assert.equal((await call('/api/verify', { method: 'POST', body: { password: 'noch-neuer' } })).status, 200);
+  assert.equal((await call('/api/verify', { method: 'POST', body: { password: 'falsch' } })).status, 403);
+  assert.equal((await call('/api/verify', { method: 'POST', body: { password: 'noch-neuer' }, jar: false })).status, 401);
 });
 
 test('Auswertung, Vorschläge, Budget-Zusammenfassung', async () => {

@@ -101,8 +101,31 @@ function paintPrivacy() {
   b.setAttribute('aria-pressed', String(isPrivacy()));
   b.classList.toggle('on', isPrivacy());
 }
+/** Beenden des Anonym-Modus verlangt das Passwort (wenn eines gesetzt ist). Liefert true, wenn bestätigt. */
+function confirmReveal() {
+  if (!state.auth.authRequired) return Promise.resolve(true);
+  return new Promise((resolve) => {
+    let ok = false;
+    const form = openSheet({
+      title: 'Beträge anzeigen',
+      body: html`<p class="muted">Gib dein Passwort ein, um die Zahlen wieder einzublenden.</p>
+        <label class="field">Passwort<input type="password" name="password" autocomplete="current-password" required></label>`,
+      submitLabel: 'Anzeigen',
+      onSubmit: async (f) => {
+        const pw = f.elements.password.value;
+        if (!pw) throw new Error('Bitte Passwort eingeben');
+        try { await api('/api/verify', { method: 'POST', body: { password: pw } }); } catch (e) { f.elements.password.select(); throw e; }
+        ok = true;
+      },
+      onOpen: (f) => setTimeout(() => f.elements.password.focus(), 80),
+    });
+    $('#dialog').addEventListener('close', () => resolve(ok), { once: true });
+  });
+}
+
 async function togglePrivacy() {
   const on = !isPrivacy();
+  if (!on && !(await confirmReveal())) return; // Passwort nicht bestätigt: bleibt anonym
   storePrivacy(on);
   setEye($('#privacy'), !on);
   if (on) sparkStars(lastTap);

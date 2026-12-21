@@ -130,6 +130,20 @@ export function createServer({ db, password = PASSWORD, cookieSecure = COOKIE_SE
 
     if (!isAuthed(req)) return send(res, 401, { error: 'Nicht angemeldet' });
 
+    // Passwort nur prüfen (z. B. bevor der Anonym-Modus endet) – ändert nichts und startet keine neue Sitzung
+    if (url.pathname === '/api/verify' && method === 'POST') {
+      if (!auth.required()) return send(res, 200, { ok: true });
+      if (throttled(ip)) throw new HttpError(429, 'Zu viele Fehlversuche – bitte kurz warten.');
+      const body = await jsonBody(req);
+      if (!auth.verify(String(body.password ?? ''))) {
+        registerFailure(ip);
+        await new Promise((r) => setTimeout(r, 400));
+        throw new HttpError(403, 'Falsches Passwort');
+      }
+      failed.delete(ip);
+      return send(res, 200, { ok: true });
+    }
+
     if (url.pathname === '/api/password' && method === 'PUT') {
       const body = await jsonBody(req);
       const next = typeof body.password === 'string' ? body.password : '';
