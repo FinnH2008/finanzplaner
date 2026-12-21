@@ -1,6 +1,6 @@
 // Finanzplaner – Einstieg: Anmeldung, Routing, Ereignisse, Service Worker.
 import { api, setAuthLostHandler, withCachedReads } from './api.js';
-import { state, hooks, refresh, loadRefs, loadSettings, loadSuggestions, storePrivacy } from './state.js';
+import { state, hooks, refresh, loadRefs, loadSettings, loadSuggestions, storePrivacy, getRevealAsk } from './state.js';
 import { $, $$, html, render, localToday, shiftMonth, monthName, isPrivacy, setPrivacy, haptic } from './util.js';
 import { injectIcons } from './icons.js';
 import { initSheets, toast, toastError, openSheet, closeSheet, chip } from './ui.js';
@@ -103,7 +103,7 @@ function paintPrivacy() {
 }
 /** Beenden des Anonym-Modus verlangt das Passwort (wenn eines gesetzt ist). Liefert true, wenn bestätigt. */
 function confirmReveal() {
-  if (!state.auth.authRequired) return Promise.resolve(true);
+  if (!state.auth.authRequired || !getRevealAsk()) return Promise.resolve(true);
   return new Promise((resolve) => {
     let ok = false;
     const form = openSheet({

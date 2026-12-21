@@ -102,7 +102,7 @@ export const chip = (name, value, label, checked, extra = '') => html`<label cla
 export const segmented = (name, options, selected) => html`<div class="segmented" role="radiogroup">
   ${options.map(([v, label]) => html`<label><input type="radio" name="${name}" value="${v}" ${v === selected ? 'checked' : ''}><span>${label}</span></label>`)}</div>`;
 
-export const switchEl = (name, checked, attrs = '') => html`<label class="switch"><input type="checkbox" name="${name}" ${checked ? 'checked' : ''} ${attrs}><span></span></label>`;
+export const switchEl = (name, checked, attrs = '') => html`<label class="switch"><input type="checkbox" name="${name}" ${checked ? 'checked' : ''} ${raw(attrs)}><span></span></label>`;
 
 /** Zeile einer Einstellungsliste: antippbar (action/href) oder mit eingebautem Bedienelement (control). */
 export function row({ ic, color = 'var(--accent)', title, sub = '', value = '', action = '', data = {}, control = null, chevron = true, href = '', download = false }) {

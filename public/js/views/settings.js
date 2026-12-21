@@ -1,6 +1,6 @@
 // Einstellungen: Profil, Darstellung, Benachrichtigungen, Verwaltung, Sicherheit, Daten.
 import { api } from '../api.js';
-import { state, loadSettings, saveSettings, refresh, getTheme, setTheme, getAccent, setAccent } from '../state.js';
+import { state, loadSettings, saveSettings, refresh, getTheme, setTheme, getAccent, setAccent, getRevealAsk, storeRevealAsk } from '../state.js';
 import {
   html, raw, render, $, fmt, fmtDate, parseAmount, amountInput, currencySymbol, ACCOUNT_TYPES, ACCOUNT_ICONS, ACCENTS, isIOS, isStandalone,
   isPrivacy,
@@ -41,6 +41,7 @@ function renderRoot(el) {
     <div class="group-title">Darstellung</div>
     <div class="group">
       ${row({ ic: isPrivacy() ? 'eye-off' : 'eye', color: '#16140e', title: 'Anonym-Modus', sub: 'Alle Beträge als Sterne anzeigen', value: isPrivacy() ? 'An' : 'Aus', action: 'toggle-privacy' })}
+      ${state.auth.authRequired ? row({ ic: 'lock', color: '#16140e', title: 'Passwort beim Einblenden', sub: 'Beim Beenden des Anonym-Modus nachfragen (dieses Gerät)', control: switchEl('reveal_ask', getRevealAsk(), 'data-local="reveal_ask"') }) : ''}
       ${row({ ic: 'palette', color: '#8b5cf6', title: 'Design', control: html`<span></span>` })}
       <div class="row-extra">${segmented('theme', [['system', 'System'], ['light', 'Hell'], ['dark', 'Dunkel']], theme)}</div>
       ${row({ ic: 'sparkle', color: '#ec4899', title: 'Akzentfarbe', control: html`<span></span>` })}
@@ -158,6 +159,7 @@ async function renderNotifications(el) {
 export async function settingsChange(e) {
   const t = e.target;
   if (t.name === 'theme') { setTheme(t.value); return true; }
+  if (t.dataset?.local === 'reveal_ask') { storeRevealAsk(t.checked); toast(t.checked ? 'Passwort wird abgefragt' : 'Keine Abfrage mehr'); return true; }
   const key = t.dataset?.setting;
   if (!key) return false;
   let value;

@@ -43,6 +43,8 @@ export const getTheme = () => get('fp_theme', 'system');
 export const getAccent = () => get('fp_accent', 'teal');
 export const getPrivacy = () => get('fp_privacy', '0') === '1';
 export const storePrivacy = (on) => set('fp_privacy', on ? '1' : '0');
+export const getRevealAsk = () => get('fp_reveal_ask', '1') === '1'; // Passwort beim Einblenden (pro Gerät)
+export const storeRevealAsk = (on) => set('fp_reveal_ask', on ? '1' : '0');
 setPrivacy(getPrivacy()); // vor dem ersten Zeichnen
 export function setTheme(v) { set('fp_theme', v); themeTransition(() => window.fpApplyTheme?.()); }
 export function setAccent(v) { set('fp_accent', v); themeTransition(() => window.fpApplyTheme?.()); }
