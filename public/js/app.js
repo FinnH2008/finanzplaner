@@ -12,7 +12,7 @@ import { reports, setReportMonths } from './views/reports.js';
 import { settings, settingsActions, settingsChange, restoreFile, installPrompt, SETTINGS_TITLES } from './views/settings.js';
 import { runOnboarding } from './onboarding.js';
 import { cache } from './cache.js';
-import { enhance, transition, moveNavIndicator, nudgeNavIcon } from './motion.js';
+import { enhance, enhancePasswords, transition, moveNavIndicator, nudgeNavIcon } from './motion.js';
 
 const view = $('#view');
 
@@ -281,5 +281,6 @@ async function start() {
 }
 
 injectIcons();
+enhancePasswords();
 initSheets();
 start();

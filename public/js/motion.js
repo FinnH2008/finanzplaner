@@ -105,6 +105,7 @@ const seenRows = new Map();
 export function enhance(el, { fresh = true, key = '', rise = fresh } = {}) {
   mountMorphs(el);
   enhanceSegments(el);
+  enhancePasswords(el);
   if (rise && !reduced()) {
     el.querySelectorAll('.stack > *, .grid > *, .col-stack > *, .group > *, .kpis > *, .tabs, .searchbar, .summary-strip, .day-head').forEach((n, i) => {
       n.style.setProperty('--i', Math.min(i, 14));
@@ -255,3 +256,80 @@ export function confetti(at = lastTap, n = 46) {
     ], { duration: 1300 + Math.random() * 700, easing: 'cubic-bezier(.2,.7,.3,1)' }).onfinish = () => p.remove();
   }
 }
+
+// ---------- Passwortfelder mit animiertem Auge ----------
+const EYE = '<svg class="eye" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path class="lid-bot" d="M2 12Q12 21 22 12"/><path class="lid-top" d="M2 12Q12 21 22 12"/><circle class="pupil" cx="12" cy="12" r="3.2" fill="currentColor" stroke="none"/><path class="lash" d="M6.500 16.500 5 19M12 18v3M17.500 16.500 19 19"/></svg>';
+const easeBack = (x) => 1 + 2.9 * (x - 1) ** 3 + 1.9 * (x - 1) ** 2;
+
+/** Oberes Lid biegt sich zur Zielhöhe (3 = offen, 21 = zu). */
+function moveLid(path, to, dur = 460) {
+  cancelAnimationFrame(path._raf);
+  const from = path._y ?? 21;
+  path._y = to;
+  const set = (y) => path.setAttribute('d', `M2 12Q12 ${y.toFixed(2)} 22 12`);
+  if (reduced()) return set(to);
+  const t0 = performance.now();
+  const step = (now) => {
+    const x = Math.min(1, (now - t0) / dur);
+    set(from + (to - from) * easeBack(x));
+    if (x < 1) path._raf = requestAnimationFrame(step);
+  };
+  path._raf = requestAnimationFrame(step);
+}
+
+export function enhancePasswords(scope = document) {
+  scope.querySelectorAll('input[type="password"]:not([data-pw])').forEach((inp) => {
+    inp.dataset.pw = '1';
+    inp.setAttribute('autocapitalize', 'off');
+    inp.setAttribute('spellcheck', 'false');
+    const wrap = document.createElement('div');
+    wrap.className = 'pw-wrap';
+    inp.parentNode.insertBefore(wrap, inp);
+    wrap.appendChild(inp);
+    wrap.insertAdjacentHTML('beforeend', `<button type="button" class="pw-eye closed" aria-label="Passwort anzeigen" aria-pressed="false">${EYE}</button>`);
+    const lid = wrap.querySelector('.lid-top');
+    lid._y = 21;
+  });
+}
+
+document.addEventListener('pointerdown', (e) => { if (e.target.closest('.pw-eye')) e.preventDefault(); }); // Fokus und Cursor im Feld behalten
+document.addEventListener('click', (e) => {
+  const btn = e.target.closest('.pw-eye');
+  if (!btn) return;
+  const inp = btn.parentElement.querySelector('input');
+  const show = inp.type === 'password';
+  const [a, b] = [inp.selectionStart, inp.selectionEnd];
+  inp.type = show ? 'text' : 'password';
+  try { inp.setSelectionRange(a, b); } catch { /* ignorieren */ }
+  inp.focus({ preventScroll: true });
+  btn.classList.toggle('closed', !show);
+  btn.setAttribute('aria-pressed', String(show));
+  btn.setAttribute('aria-label', show ? 'Passwort verbergen' : 'Passwort anzeigen');
+  moveLid(btn.querySelector('.lid-top'), show ? 3 : 21);
+  if (!reduced()) { inp.classList.remove('reveal'); void inp.offsetWidth; inp.classList.add('reveal'); }
+  try { navigator.vibrate?.(8); } catch { /* ignorieren */ }
+});
+// Auf dem Desktop: geschlossenes Auge blinzelt beim Überfahren einen Spalt auf
+document.addEventListener('pointerover', (e) => {
+  const btn = e.target.closest?.('.pw-eye.closed');
+  if (btn && e.pointerType === 'mouse' && !btn.contains(e.relatedTarget)) moveLid(btn.querySelector('.lid-top'), 15, 320);
+});
+document.addEventListener('pointerout', (e) => {
+  const btn = e.target.closest?.('.pw-eye.closed');
+  if (btn && e.pointerType === 'mouse' && !btn.contains(e.relatedTarget)) moveLid(btn.querySelector('.lid-top'), 21, 380);
+});
+// Offene Augen folgen dem Zeiger
+let eyeRaf = 0;
+document.addEventListener('pointermove', (e) => {
+  if (eyeRaf || reduced()) return;
+  eyeRaf = requestAnimationFrame(() => {
+    eyeRaf = 0;
+    document.querySelectorAll('.pw-eye:not(.closed)').forEach((b) => {
+      const r = b.getBoundingClientRect();
+      const dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+      const d = Math.hypot(dx, dy) || 1, k = Math.min(2.4, d / 40);
+      b.style.setProperty('--px', `${((dx / d) * k).toFixed(2)}px`);
+      b.style.setProperty('--py', `${((dy / d) * k * 0.7).toFixed(2)}px`);
+    });
+  });
+}, { passive: true });

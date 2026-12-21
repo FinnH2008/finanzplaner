@@ -168,3 +168,19 @@ html[data-vt="theme"]::view-transition-old(root) { z-index: 1; }
 }
 
 .settled .bar > span, .settled .flowbar > i { animation: none; }
+
+/* Passwort-Auge */
+.pw-wrap { position: relative; display: block; }
+.field > .pw-wrap { margin-top: 6px; }
+.pw-wrap input { margin: 0 !important; padding-right: 50px; }
+.pw-eye { position: absolute; right: 3px; top: 50%; margin-top: -20px; width: 42px; height: 40px; border: 0; background: none; color: var(--muted); display: grid; place-items: center; transition: color .3s, transform .35s cubic-bezier(.3, 1.8, .5, 1); }
+.pw-eye:active { transform: scale(.78); }
+.pw-eye:not(.closed) { color: var(--accent); }
+.pw-eye .eye { overflow: visible; transition: transform .45s cubic-bezier(.3, 1.8, .5, 1); }
+.pw-eye:not(.closed) .eye { transform: scale(1.12); }
+.pw-eye .pupil { transform-box: fill-box; transform-origin: center; transform: translate(var(--px, 0px), var(--py, 0px)) scale(1); transition: transform .4s cubic-bezier(.3, 1.8, .5, 1); }
+.pw-eye.closed .pupil { transform: scale(0); }
+.pw-eye .lash { stroke-dasharray: 4; stroke-dashoffset: 4; transition: stroke-dashoffset .3s ease; }
+.pw-eye.closed .lash { stroke-dashoffset: 0; transition-delay: .2s; }
+.pw-wrap input.reveal { animation: pw-reveal .45s cubic-bezier(.2, .8, .2, 1); }
+@keyframes pw-reveal { from { filter: blur(5px); letter-spacing: .18em; } }
