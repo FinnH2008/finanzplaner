@@ -1,5 +1,5 @@
 // Finanzplaner – Einstieg: Anmeldung, Routing, Ereignisse, Service Worker.
-import { api, setAuthLostHandler } from './api.js';
+import { api, setAuthLostHandler, withCachedReads } from './api.js';
 import { state, hooks, refresh, loadRefs, loadSettings, loadSuggestions, storePrivacy } from './state.js';
 import { $, $$, html, render, localToday, shiftMonth, monthName, isPrivacy, setPrivacy, haptic } from './util.js';
 import { injectIcons } from './icons.js';
@@ -110,7 +110,7 @@ async function togglePrivacy() {
   await themeTransition(async () => {
     setPrivacy(on);
     plainRefresh = true;
-    try { await doRefresh(); } finally { plainRefresh = false; }
+    try { await withCachedReads(() => doRefresh()); } finally { plainRefresh = false; }
   });
   paintPrivacy();
 }
